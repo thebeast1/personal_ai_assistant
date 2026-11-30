@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/utils/app_constants.dart';
+import 'package:personal_ai_assistant/core/utils/app_util.dart';
 
 /// UI text in English and Arabic, picked from the app's current locale.
 class AppStrings {
@@ -61,6 +62,15 @@ class AppStrings {
       _t("Couldn't switch thinking mode.", 'تعذّر تغيير وضع التفكير.');
   String get thinking => _t('Thinking…', 'يفكر…');
   String get thoughts => _t('Thoughts', 'التفكير');
+
+  // Response time under a reply, e.g. "1m 23s" / "1د 23ث".
+  String get responseTimeLabel => _t('Response time', 'مدة الرد');
+  String responseTime(Duration elapsed) => AppUtil.formatElapsed(
+    elapsed,
+    hours: _t('h', 'س'),
+    minutes: _t('m', 'د'),
+    seconds: _t('s', 'ث'),
+  );
 
   // Clear conversation
   String get clearChat => _t('Clear conversation', 'مسح المحادثة');

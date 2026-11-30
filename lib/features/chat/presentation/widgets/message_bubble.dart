@@ -16,6 +16,7 @@ class MessageBubble extends StatelessWidget {
     this.showActions = true,
     this.thinking,
     this.isThinkingLive = false,
+    this.responseTime,
   });
   final Message message;
 
@@ -25,6 +26,9 @@ class MessageBubble extends StatelessWidget {
 
   /// The reasoning is still streaming (see [ThinkingPanel.isLive]).
   final bool isThinkingLive;
+
+  /// How long the reply took, shown next to Copy / Share.
+  final Duration? responseTime;
 
   /// Copy / Share under the bubble. Off for the reply that is still streaming.
   final bool showActions;
@@ -118,7 +122,15 @@ class MessageBubble extends StatelessWidget {
               padding: EdgeInsetsDirectional.only(
                 start: isUser ? 0 : _avatarInset,
               ),
-              child: MessageActions(text: text, isUser: isUser),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  MessageActions(text: text, isUser: isUser),
+                  if (!isUser && responseTime != null)
+                    ResponseTime(elapsed: responseTime!),
+                ],
+              ),
             ),
         ],
       ),
@@ -336,6 +348,42 @@ MarkdownStyleSheet _markdownStyle(BuildContext context, Color textColor) {
       border: Border(top: BorderSide(color: colors.outlineVariant)),
     ),
   );
+}
+
+/// "⏱ 1m 23s": how long a reply took.
+class ResponseTime extends StatelessWidget {
+  const ResponseTime({super.key, required this.elapsed});
+
+  final Duration elapsed;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    final label = strings.responseTime(elapsed);
+
+    return Tooltip(
+      message: strings.responseTimeLabel,
+      child: Semantics(
+        label: '${strings.responseTimeLabel}: $label',
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            Icon(Icons.timer_outlined, size: 14, color: color),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class AssistantAvatar extends StatelessWidget {

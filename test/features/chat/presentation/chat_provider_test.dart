@@ -120,6 +120,27 @@ void main() {
     },
   );
 
+  test(
+    'the reply records how long it took; the user message does not',
+    () async {
+      replyWith(
+        Stream.fromIterable([TextChunk('Hi')]).asyncMap((e) async {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return e;
+        }),
+      );
+
+      await provider.send(userMessage);
+
+      final reply = provider.chatList[1] as MessageEntry;
+      expect(
+        reply.responseTime,
+        greaterThanOrEqualTo(const Duration(milliseconds: 20)),
+      );
+      expect((provider.chatList[0] as MessageEntry).responseTime, isNull);
+    },
+  );
+
   test('reasoning is kept with the reply it led to', () async {
     replyWith(
       Stream.fromIterable([

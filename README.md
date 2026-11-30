@@ -85,6 +85,8 @@ You can talk to her in **English or Arabic**, by text, with a **photo**, or with
 ### 💬 Chat
 - **Streaming replies** — tokens appear as the model writes them.
 - **Skeleton loading** — a shimmering placeholder bubble until the first token arrives.
+- **Response time** under each reply (e.g. *⏱ 1m 23s*): from sending to the last word,
+  tool calls and thinking included.
 - **Markdown rendering** for replies: headings, lists, code blocks, quotes, tables, links.
 - **Chat bubbles** — user on one side, assistant (with avatar) on the other; text is selectable.
 - **Empty-chat screen** — Khadeja introduces herself with up to **5 tappable suggestions**

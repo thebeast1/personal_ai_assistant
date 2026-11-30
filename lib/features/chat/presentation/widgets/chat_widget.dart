@@ -53,10 +53,16 @@ class _ChatListWidget extends StatelessWidget {
             itemBuilder: (context, index) {
               if (isGenerating && index == 0) return const _DraftReply();
               return switch (chatList[index - offset]) {
-                MessageEntry(:final message, :final thinking) => MessageBubble(
-                  message: message,
-                  thinking: thinking,
-                ),
+                MessageEntry(
+                  :final message,
+                  :final thinking,
+                  :final responseTime,
+                ) =>
+                  MessageBubble(
+                    message: message,
+                    thinking: thinking,
+                    responseTime: responseTime,
+                  ),
                 ToolResultEntry(:final toolName, :final data) =>
                   _ToolResultCard(toolName: toolName, data: data),
               };

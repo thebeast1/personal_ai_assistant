@@ -86,8 +86,13 @@ class ChatProvider extends ChangeNotifier {
   /// The reasoning being streamed before the reply, in thinking mode.
   final StringBuffer draftThinking = StringBuffer();
 
-  //todo: detect the time of the response from the model and add it under the message like 34s || 1m 10s
+  /// Times the reply, from sending to the last token.
+  final Stopwatch _responseTimer = Stopwatch();
+
   Future<void> send(Message userMessage) async {
+    _responseTimer
+      ..reset()
+      ..start();
     _chatList.add(MessageEntry(userMessage));
     draftMessage.clear();
     draftThinking.clear();
@@ -119,11 +124,13 @@ class ChatProvider extends ChangeNotifier {
 
   /// Moves the streamed draft into the chat list and ends generation.
   void _finishGenerationHandler() {
+    _responseTimer.stop();
     if (draftMessage.isNotEmpty || draftThinking.isNotEmpty) {
       _chatList.add(
         MessageEntry(
           Message(text: draftMessage.toString(), isUser: false),
           thinking: draftThinking.isEmpty ? null : draftThinking.toString(),
+          responseTime: _responseTimer.elapsed,
         ),
       );
       draftMessage.clear();
