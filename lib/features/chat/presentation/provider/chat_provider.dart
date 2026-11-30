@@ -12,6 +12,7 @@ import 'package:personal_ai_assistant/features/chat/domain/params/init_chat_para
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/clear_chat_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/init_chat_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/send_message_use_case.dart';
+import 'package:personal_ai_assistant/features/chat/domain/use_cases/set_thinking_use_case.dart';
 
 class ChatProvider extends ChangeNotifier {
   /// Use cases come from [sl] in the app. Tests pass mocks instead.
@@ -19,13 +20,16 @@ class ChatProvider extends ChangeNotifier {
     InitChatUseCase? initChatUseCase,
     SendMessageUseCase? sendMessageUseCase,
     ClearChatUseCase? clearChatUseCase,
+    SetThinkingUseCase? setThinkingUseCase,
   }) : _initChatUseCase = initChatUseCase ?? sl<InitChatUseCase>(),
        _sendMessageUseCase = sendMessageUseCase ?? sl<SendMessageUseCase>(),
-       _clearChatUseCase = clearChatUseCase ?? sl<ClearChatUseCase>();
+       _clearChatUseCase = clearChatUseCase ?? sl<ClearChatUseCase>(),
+       _setThinkingUseCase = setThinkingUseCase ?? sl<SetThinkingUseCase>();
 
   final InitChatUseCase _initChatUseCase;
   final SendMessageUseCase _sendMessageUseCase;
   final ClearChatUseCase _clearChatUseCase;
+  final SetThinkingUseCase _setThinkingUseCase;
 
   bool _disposed = false;
 
@@ -40,6 +44,22 @@ class ChatProvider extends ChangeNotifier {
 
   bool get isClearing => _isClearing;
   bool _isClearing = false;
+
+  /// Thinking mode: the model reasons before it answers, and the reasoning
+  /// is shown above the reply. Off by default: it is slower.
+  bool get isThinkingEnabled => _isThinkingEnabled;
+  bool _isThinkingEnabled = false;
+
+  /// True while the chat reopens with the new thinking setting.
+  bool get isSwitchingThinking => _isSwitchingThinking;
+  bool _isSwitchingThinking = false;
+
+  /// Thinking can be switched only between replies, once the model is loaded.
+  bool get canToggleThinking =>
+      !_isInitializing &&
+      !_isGeneratingRespond &&
+      !_isClearing &&
+      !_isSwitchingThinking;
 
   final _chatList = <ChatEntry>[];
 
@@ -63,9 +83,14 @@ class ChatProvider extends ChangeNotifier {
   /// The reply being streamed, token by token. Empty until the first token.
   final StringBuffer draftMessage = StringBuffer();
 
+  /// The reasoning being streamed before the reply, in thinking mode.
+  final StringBuffer draftThinking = StringBuffer();
+
+  //todo: detect the time of the response from the model and add it under the message like 34s || 1m 10s
   Future<void> send(Message userMessage) async {
     _chatList.add(MessageEntry(userMessage));
     draftMessage.clear();
+    draftThinking.clear();
     _isGeneratingRespond = true;
     notifyListeners();
 
@@ -75,6 +100,8 @@ class ChatProvider extends ChangeNotifier {
         switch (event) {
           case TextChunk(:final text):
             draftMessage.write(text);
+          case ThinkingChunk(:final text):
+            draftThinking.write(text);
           case ToolExecuted(:final toolName, result: ToolSuccess(:final data)):
             _chatList.add(ToolResultEntry(toolName, data));
           case ToolExecuted():
@@ -92,18 +119,48 @@ class ChatProvider extends ChangeNotifier {
 
   /// Moves the streamed draft into the chat list and ends generation.
   void _finishGenerationHandler() {
-    if (draftMessage.isNotEmpty) {
+    if (draftMessage.isNotEmpty || draftThinking.isNotEmpty) {
       _chatList.add(
-        MessageEntry(Message(text: draftMessage.toString(), isUser: false)),
+        MessageEntry(
+          Message(text: draftMessage.toString(), isUser: false),
+          thinking: draftThinking.isEmpty ? null : draftThinking.toString(),
+        ),
       );
       draftMessage.clear();
+      draftThinking.clear();
     }
     _isGeneratingRespond = false;
     notifyListeners();
   }
 
+  /// Switches thinking mode. Returns false when the switch failed; the
+  /// setting then stays as it was.
+  Future<bool> toggleThinking() async {
+    if (!canToggleThinking) return false;
+
+    _isSwitchingThinking = true;
+    notifyListeners();
+
+    final enabled = !_isThinkingEnabled;
+    final result = await _setThinkingUseCase(enabled);
+    final switched = result.fold(
+      (failure) {
+        log('Error in toggleThinking: ${failure.message}');
+        return false;
+      },
+      (_) {
+        _isThinkingEnabled = enabled;
+        return true;
+      },
+    );
+
+    _isSwitchingThinking = false;
+    notifyListeners();
+    return switched;
+  }
+
   Future<void> clear() async {
-    if (_isClearing || isGeneratingRespond) return;
+    if (_isClearing || isGeneratingRespond || _isSwitchingThinking) return;
 
     _isClearing = true;
     notifyListeners();
@@ -112,6 +169,7 @@ class ChatProvider extends ChangeNotifier {
     result.fold((failure) => log("Error in clear: ${failure.message}"), (_) {
       _chatList.clear();
       draftMessage.clear();
+      draftThinking.clear();
     });
 
     _isClearing = false;

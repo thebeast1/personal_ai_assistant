@@ -5,8 +5,9 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import '../../../../core/tools/tool_registry.dart';
 import '../../domain/entities/chat_event.dart';
 
-typedef ToolCallHandler =
-    Future<Map<String, dynamic>> Function(FunctionCallResponse call);
+typedef ToolCallHandler = Future<Map<String, dynamic>> Function(
+  FunctionCallResponse call,
+);
 
 /// Turns flutter_edge_ai's tool-calling stream into [ChatEvent]s.
 ///
@@ -28,8 +29,13 @@ Stream<ChatEvent> runToolLoop({
   controller.onListen = () {
     generate(onToolCall).listen(
       (response) {
-        if (response is TextResponse && response.token.isNotEmpty) {
-          controller.add(TextChunk(response.token));
+        switch (response) {
+          case TextResponse(:final token) when token.isNotEmpty:
+            controller.add(TextChunk(token));
+          case ThinkingResponse(:final content) when content.isNotEmpty:
+            controller.add(ThinkingChunk(content));
+          default:
+            break;
         }
       },
       onError: controller.addError,

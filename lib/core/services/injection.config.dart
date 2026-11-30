@@ -34,6 +34,8 @@ import '../../features/chat/domain/use_cases/clear_chat_use_case.dart' as _i417;
 import '../../features/chat/domain/use_cases/init_chat_use_case.dart' as _i15;
 import '../../features/chat/domain/use_cases/send_message_use_case.dart'
     as _i461;
+import '../../features/chat/domain/use_cases/set_thinking_use_case.dart'
+    as _i306;
 import '../../features/location/data/data_sources/location_data_source.dart'
     as _i396;
 import '../../features/location/data/repositories/location_repository_impl.dart'
@@ -186,6 +188,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i461.SendMessageUseCase>(
       () =>
           _i461.SendMessageUseCase(chatRepository: gh<_i420.ChatRepository>()),
+    );
+    gh.factory<_i306.SetThinkingUseCase>(
+      () =>
+          _i306.SetThinkingUseCase(chatRepository: gh<_i420.ChatRepository>()),
     );
     return this;
   }

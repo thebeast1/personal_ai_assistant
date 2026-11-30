@@ -42,4 +42,15 @@ class ChatRepositoryImpl implements ChatRepository {
       return Left(ErrorHandler.handle(e).failure);
     }
   }
+
+  @override
+  Future<Either<Failure, Unit>> setThinking({required bool enabled}) async {
+    try {
+      await chatDataSource.setThinking(enabled: enabled);
+      return const Right(unit);
+    } catch (e) {
+      log('ChatRepository.setThinking: $e');
+      return Left(ErrorHandler.handle(e).failure);
+    }
+  }
 }

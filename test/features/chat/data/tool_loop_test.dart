@@ -47,6 +47,21 @@ void main() {
     expect(events.map((e) => (e as TextChunk).text), ['Hi', ' there']);
   });
 
+  test('reasoning becomes ThinkingChunks before the reply text', () async {
+    final events = await runToolLoop(
+      generate: _script([
+        const ThinkingResponse('Let me see'),
+        const ThinkingResponse(''),
+        TextResponse('Hi'),
+      ]),
+      registry: registry,
+    ).toList();
+
+    expect(events, hasLength(2));
+    expect((events[0] as ThinkingChunk).text, 'Let me see');
+    expect((events[1] as TextChunk).text, 'Hi');
+  });
+
   test('text, tool call, text: events keep their order', () async {
     final answers = <Map<String, dynamic>>[];
     final events = await runToolLoop(

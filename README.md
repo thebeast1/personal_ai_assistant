@@ -69,6 +69,10 @@ You can talk to her in **English or Arabic**, by text, with a **photo**, or with
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/08_photo_attached.png" width="200" /> | <img src="docs/screenshots/09_thinking.png" width="200" /> | <img src="docs/screenshots/10_photo_reply.png" width="200" /> |
 
+| Thinking mode: thoughts folded | Thinking mode: thoughts unfolded |
+|:---:|:---:|
+| <img src="docs/screenshots/11_thinking_folded.png" width="200" /> | <img src="docs/screenshots/12_thinking_expanded.png" width="200" /> |
+
 | App icon | Splash screen |
 |:---:|:---:|
 | <img src="assets/icon/app_icon.png" width="140" /> | <img src="assets/splash/splash.png" width="140" /> |
@@ -87,6 +91,24 @@ You can talk to her in **English or Arabic**, by text, with a **photo**, or with
   (e.g. *“What can you do?”*) that send immediately.
 - **Clear conversation** with a **confirmation dialog**; starts a fresh model session.
 - Input is locked while a reply is being generated.
+
+### 🧠 Thinking mode
+- A **brain button** in the app bar turns thinking on or off. When it's on, Khadeja reasons
+  step by step before she answers: slower, but more careful on maths, logic and multi-step
+  questions. It's **off by default** and can't be switched while a reply is being written.
+- The reasoning appears in a **"Thoughts" panel above the reply**, with an arrow to fold or
+  unfold it. It stays open while she thinks ("Thinking…"), folds itself when the answer starts,
+  and older replies keep it folded, so long reasoning doesn't add scrolling.
+- Switching **keeps the conversation**: the chat reopens with the new setting and replays the
+  messages so far.
+- Reasoning is capped at **512 tokens** per reply (`thinkingTokenBudget`), so she can't spend the
+  whole reply thinking and answer nothing.
+- The setting isn't saved yet: it's off again after a restart.
+
+<p>
+  <img src="docs/screenshots/11_thinking_folded.png" alt="Weather reply with the Thoughts panel folded above it" width="200" />
+  <img src="docs/screenshots/12_thinking_expanded.png" alt="The Thoughts panel unfolded, showing the model's reasoning" width="200" />
+</p>
 
 ### 🖼️ Images & 🎙️ voice
 - **Attach a photo** from the **camera** or **gallery**; preview thumbnail with full-screen,
@@ -113,7 +135,8 @@ You can talk to her in **English or Arabic**, by text, with a **photo**, or with
 - A short, structured **system prompt**: her name (*Khadeja / خديچة*), a warm and concise tone,
   how to use her tools, honesty about what she can't know, and safety rules. In Arabic she speaks about
   herself with feminine grammar.
-- Context window set to **4096 tokens**, replies capped at **1024 tokens**.
+- Context window set to **4096 tokens**, replies capped at **1024 tokens** (**2048** with
+  thinking mode on, since the reasoning counts toward the cap).
 
 ### 🛠️ Tools (function calling)
 - Gemma can ask the app to run a **tool**, then answers with the result.
@@ -296,7 +319,8 @@ Already configured in this repo — listed here for reference.
 | Model download URL | `AppConstants.gemmaURL` |
 | Assistant name | `AppConstants.assistantNameEn` / `assistantNameAr` |
 | System prompt | `AppConstants.systemInstruction` |
-| Context window / reply length | `maxTokens` / `maxOutputTokens` in `ChatProvider` |
+| Context window / reply length | `maxTokens` / `maxOutputTokens` in `ChatDataSource` |
+| Thinking budget | `LiteRtLmEngine(thinkingTokenBudget:)` in `main.dart` |
 | UI text (EN/AR) | `lib/core/localization/app_strings.dart` |
 | App icon | `assets/icon/` → `dart run flutter_launcher_icons` |
 | Splash screen | `assets/splash/` → `dart run flutter_native_splash:create` |
@@ -343,6 +367,8 @@ flutter drive -d <device-id> \
 - [ ] Voice-message playback
 - [ ] Save conversations between launches
 - [ ] Stop-generation button
+- [ ] Save the thinking-mode setting between launches
+- [x] Thinking mode with a foldable reasoning panel
 - [x] Dark theme (follows the system setting, or ask Khadeja for light or dark)
 - [x] Function calling (tools): weather by city and for your location
 - [x] Ask for your city when the location isn't available

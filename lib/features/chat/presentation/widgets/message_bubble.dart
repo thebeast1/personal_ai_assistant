@@ -7,14 +7,24 @@ import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 import 'package:personal_ai_assistant/core/utils/text_direction_detector.dart';
 import 'package:personal_ai_assistant/core/utils/wav_info.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/message_actions.dart';
+import 'package:personal_ai_assistant/features/chat/presentation/widgets/thinking_panel.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
     super.key,
     required this.message,
     this.showActions = true,
+    this.thinking,
+    this.isThinkingLive = false,
   });
   final Message message;
+
+  /// The reasoning behind an assistant reply, shown in a foldable panel
+  /// above the bubble.
+  final String? thinking;
+
+  /// The reasoning is still streaming (see [ThinkingPanel.isLive]).
+  final bool isThinkingLive;
 
   /// Copy / Share under the bubble. Off for the reply that is still streaming.
   final bool showActions;
@@ -60,6 +70,7 @@ class MessageBubble extends StatelessWidget {
     );
 
     final text = message.text.trim();
+    final reasoning = thinking?.trim() ?? '';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -76,7 +87,30 @@ class MessageBubble extends StatelessWidget {
             spacing: 8,
             children: [
               if (!isUser) const AssistantAvatar(),
-              Flexible(child: bubble),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    if (!isUser && reasoning.isNotEmpty)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: maxWidth),
+                        child: ThinkingPanel(
+                          text: reasoning,
+                          isLive: isThinkingLive,
+                        ),
+                      ),
+                    // A reply that ended with reasoning and no text keeps
+                    // only the panel.
+                    if (isUser ||
+                        text.isNotEmpty ||
+                        reasoning.isEmpty ||
+                        message.hasAudio)
+                      bubble,
+                  ],
+                ),
+              ),
             ],
           ),
           if (showActions && text.isNotEmpty)
@@ -99,15 +133,16 @@ class _BubbleContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final textColor = message.isUser
-        ? colors.onPrimary
-        : colors.onSurface;
+    final textColor = message.isUser ? colors.onPrimary : colors.onSurface;
 
     final images = [?message.imageBytes, ...message.images];
     final text = message.text.trim();
 
     // Assistant reply that hasn't streamed any text yet.
-    if (!message.isUser && text.isEmpty && images.isEmpty && !message.hasAudio) {
+    if (!message.isUser &&
+        text.isEmpty &&
+        images.isEmpty &&
+        !message.hasAudio) {
       return _TypingIndicator(color: colors.onSurfaceVariant);
     }
 
@@ -127,10 +162,8 @@ class _BubbleContent extends StatelessWidget {
           if (message.isUser)
             SelectableText(
               text,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: textColor,
-                height: 1.4,
-              ),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: textColor, height: 1.4),
             )
           else
             MarkdownBody(
@@ -262,9 +295,18 @@ MarkdownStyleSheet _markdownStyle(BuildContext context, Color textColor) {
     strong: const TextStyle(fontWeight: FontWeight.w700),
     em: const TextStyle(fontStyle: FontStyle.italic),
     del: const TextStyle(decoration: TextDecoration.lineThrough),
-    h1: text.titleLarge?.copyWith(color: textColor, fontWeight: FontWeight.w700),
-    h2: text.titleMedium?.copyWith(color: textColor, fontWeight: FontWeight.w700),
-    h3: text.titleSmall?.copyWith(color: textColor, fontWeight: FontWeight.w700),
+    h1: text.titleLarge?.copyWith(
+      color: textColor,
+      fontWeight: FontWeight.w700,
+    ),
+    h2: text.titleMedium?.copyWith(
+      color: textColor,
+      fontWeight: FontWeight.w700,
+    ),
+    h3: text.titleSmall?.copyWith(
+      color: textColor,
+      fontWeight: FontWeight.w700,
+    ),
     h4: body?.copyWith(fontWeight: FontWeight.w700),
     h5: body?.copyWith(fontWeight: FontWeight.w700),
     h6: body?.copyWith(fontWeight: FontWeight.w700),
