@@ -13,4 +13,7 @@ abstract class ChatRepository {
   Stream<ChatEvent> send({required Message message});
 
   Future<Either<Failure, Unit>> clear();
+
+  /// Turns thinking mode on or off. The conversation so far is kept.
+  Future<Either<Failure, Unit>> setThinking({required bool enabled});
 }

@@ -10,7 +10,11 @@ import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await FlutterEdgeAi.initialize(inferenceEngines: [LiteRtLmEngine()]);
+  await FlutterEdgeAi.initialize(
+    // Caps the reasoning of each reply when thinking mode is on, so the
+    // model can't spend the whole output budget thinking and answer nothing.
+    inferenceEngines: [LiteRtLmEngine(thinkingTokenBudget: 512)],
+  );
   await configureInjection();
 
   runApp(

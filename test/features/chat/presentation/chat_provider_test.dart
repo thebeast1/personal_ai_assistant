@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:personal_ai_assistant/core/network/error/failure.dart';
 import 'package:personal_ai_assistant/core/tools/tool_result.dart';
 import 'package:personal_ai_assistant/core/use_cases/use_cases.dart';
 import 'package:personal_ai_assistant/features/chat/domain/entities/chat_entry.dart';
@@ -10,6 +11,7 @@ import 'package:personal_ai_assistant/features/chat/domain/params/init_chat_para
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/clear_chat_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/init_chat_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/send_message_use_case.dart';
+import 'package:personal_ai_assistant/features/chat/domain/use_cases/set_thinking_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
 
 class _MockInitChat extends Mock implements InitChatUseCase {}
@@ -18,10 +20,13 @@ class _MockSendMessage extends Mock implements SendMessageUseCase {}
 
 class _MockClearChat extends Mock implements ClearChatUseCase {}
 
+class _MockSetThinking extends Mock implements SetThinkingUseCase {}
+
 void main() {
   late _MockInitChat initChat;
   late _MockSendMessage sendMessage;
   late _MockClearChat clearChat;
+  late _MockSetThinking setThinking;
   late ChatProvider provider;
   final userMessage = Message.text(text: 'Hello', isUser: true);
 
@@ -35,10 +40,12 @@ void main() {
     initChat = _MockInitChat();
     sendMessage = _MockSendMessage();
     clearChat = _MockClearChat();
+    setThinking = _MockSetThinking();
     provider = ChatProvider(
       initChatUseCase: initChat,
       sendMessageUseCase: sendMessage,
       clearChatUseCase: clearChat,
+      setThinkingUseCase: setThinking,
     );
   });
 
@@ -98,18 +105,95 @@ void main() {
     expect(provider.chatList.whereType<ToolResultEntry>(), isEmpty);
   });
 
-  test('an error mid-reply keeps the partial text and stops generating',
-      () async {
+  test(
+    'an error mid-reply keeps the partial text and stops generating',
+    () async {
+      replyWith(
+        Stream.fromIterable([TextChunk('Par')])
+            .followedBy(Stream.error(StateError('boom'))),
+      );
+
+      await provider.send(userMessage);
+
+      expect((provider.chatList.last as MessageEntry).message.text, 'Par');
+      expect(provider.isGeneratingRespond, isFalse);
+    },
+  );
+
+  test(
+    'the reply records how long it took; the user message does not',
+    () async {
+      replyWith(
+        Stream.fromIterable([TextChunk('Hi')]).asyncMap((e) async {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return e;
+        }),
+      );
+
+      await provider.send(userMessage);
+
+      final reply = provider.chatList[1] as MessageEntry;
+      expect(
+        reply.responseTime,
+        greaterThanOrEqualTo(const Duration(milliseconds: 20)),
+      );
+      expect((provider.chatList[0] as MessageEntry).responseTime, isNull);
+    },
+  );
+
+  test('reasoning is kept with the reply it led to', () async {
     replyWith(
-      Stream.fromIterable([TextChunk('Par')]).followedBy(
-        Stream.error(StateError('boom')),
-      ),
+      Stream.fromIterable([
+        ThinkingChunk('Hmm, '),
+        ThinkingChunk('a greeting.'),
+        TextChunk('Hi!'),
+      ]),
     );
 
     await provider.send(userMessage);
 
-    expect((provider.chatList.last as MessageEntry).message.text, 'Par');
-    expect(provider.isGeneratingRespond, isFalse);
+    final reply = provider.chatList[1] as MessageEntry;
+    expect(reply.message.text, 'Hi!');
+    expect(reply.thinking, 'Hmm, a greeting.');
+    expect(provider.draftThinking.isEmpty, isTrue);
+    expect((provider.chatList[0] as MessageEntry).thinking, isNull);
+  });
+
+  group('toggleThinking', () {
+    Future<void> loaded() async {
+      when(() => initChat(any())).thenAnswer((_) async => const Right(unit));
+      await provider.init();
+    }
+
+    test('is off by default and turns on, then off', () async {
+      await loaded();
+      when(() => setThinking(any())).thenAnswer((_) async => const Right(unit));
+      expect(provider.isThinkingEnabled, isFalse);
+
+      expect(await provider.toggleThinking(), isTrue);
+      expect(provider.isThinkingEnabled, isTrue);
+      verify(() => setThinking(true)).called(1);
+
+      expect(await provider.toggleThinking(), isTrue);
+      expect(provider.isThinkingEnabled, isFalse);
+      verify(() => setThinking(false)).called(1);
+      expect(provider.isSwitchingThinking, isFalse);
+    });
+
+    test('a failed switch keeps the old setting', () async {
+      await loaded();
+      when(() => setThinking(any()))
+          .thenAnswer((_) async => Left(ServerFailure()));
+
+      expect(await provider.toggleThinking(), isFalse);
+      expect(provider.isThinkingEnabled, isFalse);
+      expect(provider.isSwitchingThinking, isFalse);
+    });
+
+    test('does nothing while the model is still loading', () async {
+      expect(await provider.toggleThinking(), isFalse);
+      verifyNever(() => setThinking(any()));
+    });
   });
 
   test('clear empties the list', () async {

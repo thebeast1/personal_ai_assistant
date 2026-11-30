@@ -22,7 +22,11 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Text(strings.assistantName),
         centerTitle: true,
         leading: const _ClearChatButton(),
-        actions: const [_LanguageButton(), SizedBox(width: 8)],
+        actions: const [
+          _ThinkingToggle(),
+          _LanguageButton(),
+          SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: Selector<ChatProvider, (bool, int)>(
@@ -34,6 +38,61 @@ class _ChatScreenState extends State<ChatScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Turns thinking mode on or off. Lit while on, a spinner while the chat
+/// reopens with the new setting, disabled while a reply is generating.
+class _ThinkingToggle extends StatelessWidget {
+  const _ThinkingToggle();
+
+  Future<void> _toggle(BuildContext context) async {
+    final strings = AppStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<ChatProvider>();
+    final switched = await provider.toggleThinking();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            !switched
+                ? strings.thinkingSwitchFailed
+                : provider.isThinkingEnabled
+                ? strings.thinkingTurnedOn
+                : strings.thinkingTurnedOff,
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final (enabled, switching, canToggle) = context
+        .select<ChatProvider, (bool, bool, bool)>(
+          (p) =>
+              (p.isThinkingEnabled, p.isSwitchingThinking, p.canToggleThinking),
+        );
+
+    if (switching) {
+      return const Padding(
+        padding: EdgeInsets.all(14),
+        child: SizedBox.square(
+          dimension: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    return IconButton(
+      isSelected: enabled,
+      onPressed: canToggle ? () => _toggle(context) : null,
+      tooltip: enabled ? strings.thinkingOnTooltip : strings.thinkingOffTooltip,
+      icon: const Icon(Icons.psychology_outlined),
+      selectedIcon: const Icon(Icons.psychology_rounded),
     );
   }
 }
@@ -81,7 +140,8 @@ class _ClearChatButton extends StatelessWidget {
           p.chatList.isNotEmpty &&
           !p.isInitializing &&
           !p.isGeneratingRespond &&
-          !p.isClearing,
+          !p.isClearing &&
+          !p.isSwitchingThinking,
     );
 
     return IconButton(

@@ -53,7 +53,16 @@ class _ChatListWidget extends StatelessWidget {
             itemBuilder: (context, index) {
               if (isGenerating && index == 0) return const _DraftReply();
               return switch (chatList[index - offset]) {
-                MessageEntry(:final message) => MessageBubble(message: message),
+                MessageEntry(
+                  :final message,
+                  :final thinking,
+                  :final responseTime,
+                ) =>
+                  MessageBubble(
+                    message: message,
+                    thinking: thinking,
+                    responseTime: responseTime,
+                  ),
                 ToolResultEntry(:final toolName, :final data) =>
                   _ToolResultCard(toolName: toolName, data: data),
               };
@@ -66,25 +75,28 @@ class _ChatListWidget extends StatelessWidget {
 }
 
 /// The reply being generated: a skeleton until the first token arrives, then
-/// the streamed text. Selects only the draft, so each token rebuilds this
-/// item alone instead of the whole list.
+/// the streamed reasoning (thinking mode) and text. Selects only the drafts,
+/// so each token rebuilds this item alone instead of the whole list.
 class _DraftReply extends StatelessWidget {
   const _DraftReply();
 
   @override
   Widget build(BuildContext context) {
-    final draft = context.select<ChatProvider, String>(
-      (p) => p.draftMessage.toString(),
+    final (draft, thinking) = context.select<ChatProvider, (String, String)>(
+      (p) => (p.draftMessage.toString(), p.draftThinking.toString()),
     );
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 200),
-      child: draft.isEmpty
+      child: draft.isEmpty && thinking.isEmpty
           ? const MessageSkeleton(key: ValueKey('skeleton'))
           : MessageBubble(
               key: const ValueKey('draft'),
               message: Message(text: draft, isUser: false),
               showActions: false,
+              thinking: thinking,
+              // Live until the answer starts: the panel then folds itself.
+              isThinkingLive: draft.isEmpty,
             ),
     );
   }
