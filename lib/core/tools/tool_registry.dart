@@ -26,6 +26,8 @@ class ToolRegistry {
   List<Tool> get definitions =>
       _tools.values.map((tool) => tool.definition).toList();
 
+  Iterable<String> get names => _tools.keys;
+
   Future<ToolResult> dispatch(FunctionCallResponse call) async {
     final tool = _tools[call.name];
     if (tool == null) {

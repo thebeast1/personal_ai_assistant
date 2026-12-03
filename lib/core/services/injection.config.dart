@@ -75,6 +75,7 @@ extension GetItInjectableX on _i174.GetIt {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final storageInjection = _$StorageInjection();
     final toolsInjection = _$ToolsInjection();
+    final chatInjection = _$ChatInjection();
     gh.factory<_i248.GetCurrentTimeUseCase>(
       () => _i248.GetCurrentTimeUseCase(),
     );
@@ -173,7 +174,7 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.lazySingleton<_i665.ChatDataSource>(
-      () => _i665.ChatDataSourceImpl(toolRegistry: gh<_i258.ToolRegistry>()),
+      () => chatInjection.chatDataSource(gh<_i258.ToolRegistry>()),
     );
     gh.lazySingleton<_i420.ChatRepository>(
       () =>
@@ -200,3 +201,5 @@ extension GetItInjectableX on _i174.GetIt {
 class _$StorageInjection extends _i483.StorageInjection {}
 
 class _$ToolsInjection extends _i464.ToolsInjection {}
+
+class _$ChatInjection extends _i464.ChatInjection {}
