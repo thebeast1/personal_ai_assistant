@@ -100,6 +100,7 @@ class ChatDataSourceImpl implements ChatDataSource {
   }
 
   /// TODO:: switch between built in models and gemma model in on chat.
+  /// TODO:: add swtich in the app to enable using tools or not.
   Future<InferenceChat> _openChat() {
     final tools = toolRegistry.definitions;
     return _model.openChat(
