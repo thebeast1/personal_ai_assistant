@@ -1,0 +1,20 @@
+{
+  "location": "القاهرة، مصر",
+  "date": "07-12-2026",
+  "hijri_date": "27 جُمادى الآخرة 1448 (Jumādá al-ākhirah)",
+  "timezone": "Africa/Cairo",
+  "method": "Egyptian General Authority of Survey",
+  "timings": {
+    "fajr": "05:06",
+    "sunrise": "06:38",
+    "dhuhr": "11:46",
+    "asr": "14:37",
+    "maghrib": "16:55",
+    "isha": "18:18"
+  },
+  "next_prayer": {
+    "name": "dhuhr",
+    "time": "11:46",
+    "in_minutes": 255
+  }
+}

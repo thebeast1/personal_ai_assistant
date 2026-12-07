@@ -134,4 +134,26 @@ class AppStrings {
     'thunderstorm' => _t('Thunderstorm', 'عاصفة رعدية'),
     _ => _t('Unknown', 'غير معروف'),
   };
+
+  // Prayer times card
+  String get prayerTimes => _t('Prayer times', 'مواقيت الصلاة');
+  String get nextPrayer => _t('Next', 'القادمة');
+
+  /// Name of a prayer, by its enum name (`fajr`, `asr`, …).
+  String prayerName(String name) => switch (name) {
+    'fajr' => _t('Fajr', 'الفجر'),
+    'sunrise' => _t('Sunrise', 'الشروق'),
+    'dhuhr' => _t('Dhuhr', 'الظهر'),
+    'asr' => _t('Asr', 'العصر'),
+    'maghrib' => _t('Maghrib', 'المغرب'),
+    'isha' => _t('Isha', 'العشاء'),
+    _ => name,
+  };
+
+  /// How long until the next prayer: "in 2 h 15 min" / "بعد 2 س 15 د".
+  String timeLeft(int hours, int minutes) {
+    if (hours == 0) return _t('in $minutes min', 'بعد $minutes د');
+    if (minutes == 0) return _t('in $hours h', 'بعد $hours س');
+    return _t('in $hours h $minutes min', 'بعد $hours س $minutes د');
+  }
 }
