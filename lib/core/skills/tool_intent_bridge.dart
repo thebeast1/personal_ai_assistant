@@ -15,10 +15,9 @@ import '../tools/tool_result.dart';
 /// under its own name (for example `get_current_time`).
 Map<String, IntentHandler> toolIntentHandlers(ToolRegistry registry) => {
   for (final name in registry.names)
-    name: (params) async =>
-        toSkillResult(await registry.dispatch(
-          FunctionCallResponse(name: name, args: params),
-        )),
+    name: (params) async => toSkillResult(
+      await registry.dispatch(FunctionCallResponse(name: name, args: params)),
+    ),
 };
 
 /// The [ToolResult] as the agent feeds it back to the model: the same JSON

@@ -22,13 +22,14 @@ class AgentChatDataSourceImpl implements ChatDataSource {
 
   /// Every skill folder under `assets/skills/`. Each one is also listed in
   /// pubspec.yaml.
-  static const skillNames = ['current-time'];
+  static const skillNames = ['current-time', 'prayer-times'];
 
   /// Reply length cap, same as the plain chat without thinking.
   static const _kMaxOutputTokens = 1024;
 
-  /// Model ↔ tool round-trips for one reply. A skill takes two (loadSkill,
-  /// then runIntent), so this is higher than the plain chat's 4.
+  /// Model ↔ tool round-trips for one reply. A skill takes two or three
+  /// (loadSkill, then runIntent and/or runSkill), so this is higher than the
+  /// plain chat's 4.
   static const _kMaxIterations = 8;
 
   late InferenceModel _model;
@@ -76,6 +77,12 @@ class AgentChatDataSourceImpl implements ChatDataSource {
     return skill;
   }
 
+  /// Where a JS skill's page is: `assets/skills/<name>/scripts/<scriptName>`
+  /// (index.html unless its SKILL.md names another).
+  static JsSkillSource jsSourceFor(Skill skill) => JsSkillSource.asset(
+    'assets/skills/${skill.name}/scripts/${skill.scriptName}',
+  );
+
   @override
   Stream<ChatEvent> send({required Message message}) => agentToChatEvents(
     _agent.ask(
@@ -104,6 +111,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
     registry: _skills,
     executors: [
       NativeIntentExecutor(handlers: toolIntentHandlers(toolRegistry)),
+      JsSkillExecutor(sourceFor: jsSourceFor),
       TextSkillExecutor(),
     ],
     maxIterations: _kMaxIterations,

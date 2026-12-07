@@ -5,6 +5,7 @@ import '../../features/app_settings/tool/change_language_tool.dart';
 import '../../features/chat/data/data_sources/agent_chat_data_source.dart';
 import '../../features/chat/data/data_sources/chat_data_source.dart';
 import '../../features/app_settings/tool/change_theme_tool.dart';
+import '../../features/location/tool/get_current_location_tool.dart';
 import '../../features/time/tool/get_current_time_tool.dart';
 import '../../features/weather/presentation/widgets/weather_card.dart';
 import '../../features/weather/tool/get_local_weather_tool.dart';
@@ -37,12 +38,14 @@ abstract class ToolsInjection {
     GetCurrentTimeTool getCurrentTimeTool,
     ChangeLanguageTool changeLanguageTool,
     ChangeThemeTool changeThemeTool,
+    GetCurrentLocationTool getCurrentLocationTool,
   ) => ToolRegistry([
     getWeatherTool,
     getLocalWeatherTool,
     getCurrentTimeTool,
     changeLanguageTool,
     changeThemeTool,
+    getCurrentLocationTool,
   ]);
 
   @lazySingleton

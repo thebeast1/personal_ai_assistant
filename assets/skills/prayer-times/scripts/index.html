@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Prayer times</title>
+  </head>
+  <body>
+    <script>
+      // Prayer times for today, from the Aladhan API (no key). The model gives
+      // either coordinates (from the get_current_location intent) or a city,
+      // which is turned into coordinates with Open-Meteo's geocoder. Both APIs
+      // allow cross-origin requests. Everything the model sends is checked
+      // before it goes into a URL.
+
+      const PRAYERS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+      const ALIASES = {
+        fajr: "fajr", subh: "fajr", "الفجر": "fajr", "فجر": "fajr", "الصبح": "fajr",
+        sunrise: "sunrise", shuruq: "sunrise", "الشروق": "sunrise", "شروق": "sunrise",
+        dhuhr: "dhuhr", zuhr: "dhuhr", duhr: "dhuhr", "الظهر": "dhuhr", "ظهر": "dhuhr",
+        asr: "asr", "العصر": "asr", "عصر": "asr",
+        maghrib: "maghrib", "المغرب": "maghrib", "مغرب": "maghrib",
+        isha: "isha", "العشاء": "isha", "عشاء": "isha",
+      };
+
+      function fail(code, message) {
+        return JSON.stringify({ error: JSON.stringify({ error: code, message }) });
+      }
+
+      function toNumber(value, min, max) {
+        const n = typeof value === "string" ? Number(value.trim()) : value;
+        return typeof n === "number" && Number.isFinite(n) && n >= min && n <= max
+          ? n
+          : null;
+      }
+
+      async function getJson(url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      }
+
+      async function geocode(city) {
+        const params = new URLSearchParams({ name: city, count: "1", format: "json" });
+        const data = await getJson(
+          `https://geocoding-api.open-meteo.com/v1/search?${params}`,
+        );
+        const place = data.results && data.results[0];
+        if (!place) return null;
+        return {
+          latitude: place.latitude,
+          longitude: place.longitude,
+          name: [place.name, place.country].filter(Boolean).join(", "),
+        };
+      }
+
+      // "05:06 (EET)" -> minutes since midnight.
+      function minutesOf(hhmm) {
+        const [h, m] = hhmm.slice(0, 5).split(":").map(Number);
+        return h * 60 + m;
+      }
+
+      // The time now at the place, so "next prayer" is right for another city.
+      function nowMinutesIn(timeZone) {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        }).formatToParts(new Date());
+        const get = (type) => Number(parts.find((p) => p.type === type).value);
+        return get("hour") * 60 + get("minute");
+      }
+
+      function nextPrayer(timings, timeZone) {
+        let now;
+        try {
+          now = nowMinutesIn(timeZone);
+        } catch (_) {
+          return null;
+        }
+        const order = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+        for (const name of order) {
+          const at = minutesOf(timings[name]);
+          if (at > now) return { name, time: timings[name], in_minutes: at - now };
+        }
+        // After Isha: Fajr tomorrow (today's time is close enough).
+        const fajr = minutesOf(timings.fajr);
+        return { name: "fajr", time: timings.fajr, in_minutes: 24 * 60 - now + fajr };
+      }
+
+      window.ai_edge_gallery_get_result = async (data) => {
+        let input;
+        try {
+          input = JSON.parse(data || "{}");
+        } catch (_) {
+          return fail("invalid_arguments", "data must be a JSON object.");
+        }
+        if (typeof input !== "object" || input === null) {
+          return fail("invalid_arguments", "data must be a JSON object.");
+        }
+
+        let prayer = null;
+        if (typeof input.prayer === "string" && input.prayer.trim()) {
+          prayer = ALIASES[input.prayer.trim().toLowerCase()] || null;
+          if (!prayer) {
+            return fail("invalid_arguments", `prayer must be one of ${PRAYERS.join(", ")}.`);
+          }
+        }
+
+        let latitude = toNumber(input.latitude, -90, 90);
+        let longitude = toNumber(input.longitude, -180, 180);
+        const city = typeof input.city === "string" ? input.city.trim() : "";
+        // With coordinates, a city is only the label to show.
+        let place = city && city.length <= 100 ? city : null;
+        try {
+          if (latitude === null || longitude === null) {
+            if (!city || city.length > 100) {
+              return fail(
+                "invalid_arguments",
+                "Give latitude and longitude, or a city name.",
+              );
+            }
+            const found = await geocode(city);
+            if (!found) {
+              return fail(
+                "city_not_found",
+                `No city called "${city}". Ask for the city name in English.`,
+              );
+            }
+            ({ latitude, longitude, name: place } = found);
+          }
+
+          // Today on the phone, as DD-MM-YYYY. The calculation method is left
+          // to Aladhan, which picks the authority nearest to the coordinates.
+          const d = new Date();
+          const date = [d.getDate(), d.getMonth() + 1]
+            .map((n) => String(n).padStart(2, "0"))
+            .concat(d.getFullYear())
+            .join("-");
+          const params = new URLSearchParams({
+            latitude: String(latitude),
+            longitude: String(longitude),
+          });
+          const res = await getJson(
+            `https://api.aladhan.com/v1/timings/${date}?${params}`,
+          );
+          if (res.code !== 200 || !res.data || !res.data.timings) {
+            return fail("prayer_times_unavailable", "The prayer times service failed.");
+          }
+
+          const t = res.data.timings;
+          const timings = {
+            fajr: t.Fajr, sunrise: t.Sunrise, dhuhr: t.Dhuhr,
+            asr: t.Asr, maghrib: t.Maghrib, isha: t.Isha,
+          };
+          for (const key of PRAYERS) timings[key] = String(timings[key]).slice(0, 5);
+
+          const meta = res.data.meta || {};
+          const hijri = res.data.date && res.data.date.hijri;
+          const payload = {
+            location: place || `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`,
+            date: res.data.date && res.data.date.gregorian && res.data.date.gregorian.date,
+            hijri_date: hijri
+              ? `${hijri.day} ${hijri.month.ar} ${hijri.year} (${hijri.month.en})`
+              : undefined,
+            timezone: meta.timezone,
+            method: meta.method && meta.method.name,
+            timings: prayer ? { [prayer]: timings[prayer] } : timings,
+          };
+          if (!prayer) payload.next_prayer = nextPrayer(timings, meta.timezone);
+          return JSON.stringify({ result: JSON.stringify(payload) });
+        } catch (e) {
+          return fail("no_internet", `Could not reach the prayer times service: ${e.message}`);
+        }
+      };
+    </script>
+  </body>
+</html>

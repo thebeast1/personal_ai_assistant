@@ -28,8 +28,12 @@ class _FailingTool extends AppTool {
 
 /// How the agent loop hands a `runIntent(intent, parameters)` call to the
 /// executor: a stand-in skill named after the intent.
-Skill _intent(String name) =>
-    Skill(name: name, description: '', instructions: '', type: SkillType.intent);
+Skill _intent(String name) => Skill(
+  name: name,
+  description: '',
+  instructions: '',
+  type: SkillType.intent,
+);
 
 void main() {
   final registry = ToolRegistry([_EchoTool(), _FailingTool()]);

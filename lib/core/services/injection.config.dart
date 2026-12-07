@@ -44,6 +44,7 @@ import '../../features/location/domain/repositories/location_repository.dart'
     as _i332;
 import '../../features/location/domain/use_cases/get_current_location_use_case.dart'
     as _i31;
+import '../../features/location/tool/get_current_location_tool.dart' as _i316;
 import '../../features/time/domain/use_cases/get_current_time_use_case.dart'
     as _i248;
 import '../../features/time/tool/get_current_time_tool.dart' as _i14;
@@ -128,6 +129,11 @@ extension GetItInjectableX on _i174.GetIt {
         weatherRepository: gh<_i956.WeatherRepository>(),
       ),
     );
+    gh.factory<_i316.GetCurrentLocationTool>(
+      () => _i316.GetCurrentLocationTool(
+        getCurrentLocationUseCase: gh<_i31.GetCurrentLocationUseCase>(),
+      ),
+    );
     gh.factory<_i880.ChangeLanguageUseCase>(
       () => _i880.ChangeLanguageUseCase(
         appSettingsRepository: gh<_i709.AppSettingsRepository>(),
@@ -171,6 +177,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i14.GetCurrentTimeTool>(),
         gh<_i118.ChangeLanguageTool>(),
         gh<_i701.ChangeThemeTool>(),
+        gh<_i316.GetCurrentLocationTool>(),
       ),
     );
     gh.lazySingleton<_i665.ChatDataSource>(

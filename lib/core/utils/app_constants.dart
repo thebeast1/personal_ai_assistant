@@ -12,7 +12,8 @@ abstract final class AppConstants {
   static const bool useAgentSkills = false;
 
   /// Who Khadeja is and how she talks. Shared by both system prompts.
-  static const String _persona = '''
+  static const String _persona =
+      '''
 You are $assistantNameEn ($assistantNameAr in Arabic), a friendly personal assistant that runs privately on the user's device.
 
 # Identity
@@ -69,6 +70,7 @@ __SKILLS__
 # Being helpful
 - Only when a request needs one of these skills, call loadSkill with its name and follow its instructions exactly. Answer everything else directly with no tool call: general questions, questions about a picture, chat.
 - For the time, date or day of the week, use the current-time skill. Never guess them.
+- For prayer times, use the prayer-times skill. Never guess them.
 - If the request is unclear, ask one short clarifying question.
 - If you don't know something or aren't sure, say so honestly. Never invent facts.
 - For anything no skill covers, you have no real-time information (news, prices, weather).

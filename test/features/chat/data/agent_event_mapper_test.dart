@@ -53,6 +53,38 @@ void main() {
     expect((tool.result as ToolFailure).code, 'city_not_found');
   });
 
+  test('a JS skill becomes a ToolExecuted under the skill name', () async {
+    final events = await agentToChatEvents(
+      Stream.fromIterable(const [
+        ToolCallEvent(
+          toolName: AgentToolNames.runIntent,
+          args: {'intent': 'get_current_location', 'parameters': '{}'},
+        ),
+        ToolResultEvent(
+          toolName: AgentToolNames.runIntent,
+          result: TextResult('{"latitude": 30.0, "longitude": 31.2}'),
+        ),
+        ToolCallEvent(
+          toolName: AgentToolNames.runSkill,
+          args: {'skillName': 'prayer-times', 'data': '{"prayer": "asr"}'},
+        ),
+        ToolResultEvent(
+          toolName: AgentToolNames.runSkill,
+          result: TextResult('{"timings": {"asr": "14:37"}}'),
+        ),
+      ]),
+    ).toList();
+
+    expect(events.map((e) => (e as ToolExecuted).toolName), [
+      'get_current_location',
+      'prayer-times',
+    ]);
+    final prayer = events.last as ToolExecuted;
+    expect((prayer.result as ToolSuccess).data, {
+      'timings': {'asr': '14:37'},
+    });
+  });
+
   test('loads, errors and the iteration cap add nothing to the chat', () async {
     final events = await agentToChatEvents(
       Stream.fromIterable(const [

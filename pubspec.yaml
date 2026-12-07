@@ -85,6 +85,8 @@ flutter:
   # A new skill also goes in AgentChatDataSourceImpl.skillNames.
   assets:
     - assets/skills/current-time/
+    - assets/skills/prayer-times/
+    - assets/skills/prayer-times/scripts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
