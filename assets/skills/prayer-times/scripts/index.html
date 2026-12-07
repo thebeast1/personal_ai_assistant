@@ -7,20 +7,52 @@
   <body>
     <script>
       // Prayer times for today, from the Aladhan API (no key). The model gives
-      // either coordinates (from the get_current_location intent) or a city,
-      // which is turned into coordinates with Open-Meteo's geocoder. Both APIs
-      // allow cross-origin requests. Everything the model sends is checked
-      // before it goes into a URL.
+      // either coordinates (from the get_current_location intent) or a city
+      // name in Arabic or English, which is turned into coordinates with
+      // Open-Meteo's geocoder and, when that finds no sizeable city, Photon
+      // (OpenStreetMap). All three APIs need no key and allow cross-origin
+      // requests. Everything the model sends is checked before it goes into a
+      // URL.
 
       const PRAYERS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+
+      // Keys are normalized with normalizeArabic, so "صلاة العصر", "العَصر"
+      // and "عصر" all match.
       const ALIASES = {
-        fajr: "fajr", subh: "fajr", "الفجر": "fajr", "فجر": "fajr", "الصبح": "fajr",
-        sunrise: "sunrise", shuruq: "sunrise", "الشروق": "sunrise", "شروق": "sunrise",
-        dhuhr: "dhuhr", zuhr: "dhuhr", duhr: "dhuhr", "الظهر": "dhuhr", "ظهر": "dhuhr",
-        asr: "asr", "العصر": "asr", "عصر": "asr",
-        maghrib: "maghrib", "المغرب": "maghrib", "مغرب": "maghrib",
-        isha: "isha", "العشاء": "isha", "عشاء": "isha",
+        fajr: "fajr", subh: "fajr", sobh: "fajr",
+        sunrise: "sunrise", shuruq: "sunrise", shorouk: "sunrise",
+        dhuhr: "dhuhr", zuhr: "dhuhr", duhr: "dhuhr", dhuhur: "dhuhr", noon: "dhuhr",
+        asr: "asr", afternoon: "asr",
+        maghrib: "maghrib", magrib: "maghrib", sunset: "maghrib",
+        isha: "isha", ishaa: "isha",
+        "فجر": "fajr", "صبح": "fajr",
+        "شروق": "sunrise",
+        "ظهر": "dhuhr", "ضهر": "dhuhr",
+        "عصر": "asr",
+        "مغرب": "maghrib",
+        "عشاء": "isha", "عشا": "isha", "عشاءه": "isha",
       };
+
+      const ARABIC = /[؀-ۿ]/;
+
+      // Lowercase, no tashkeel, one form of alef / ta marbuta / alef maqsura,
+      // and no leading "صلاة" or "ال".
+      function normalizeArabic(text) {
+        return text
+          .trim()
+          .toLowerCase()
+          .replace(/[ً-ْٰـ]/g, "")
+          .replace(/[أإآٱ]/g, "ا")
+          .replace(/ة/g, "ه")
+          .replace(/ى/g, "ي")
+          .replace(/^صلا[ةه]\s+/, "")
+          .replace(/^ال/, "")
+          .trim();
+      }
+
+      function prayerKey(text) {
+        return ALIASES[text.trim().toLowerCase()] || ALIASES[normalizeArabic(text)] || null;
+      }
 
       function fail(code, message) {
         return JSON.stringify({ error: JSON.stringify({ error: code, message }) });
@@ -39,18 +71,79 @@
         return res.json();
       }
 
-      async function geocode(city) {
-        const params = new URLSearchParams({ name: city, count: "1", format: "json" });
+      // All the places Open-Meteo knows by this name, in Arabic or English.
+      async function openMeteo(name, language) {
+        const params = new URLSearchParams({
+          name, count: "10", language, format: "json",
+        });
         const data = await getJson(
           `https://geocoding-api.open-meteo.com/v1/search?${params}`,
         );
-        const place = data.results && data.results[0];
-        if (!place) return null;
-        return {
-          latitude: place.latitude,
-          longitude: place.longitude,
-          name: [place.name, place.country].filter(Boolean).join(", "),
+        return (data.results || []).map((r) => ({
+          latitude: r.latitude,
+          longitude: r.longitude,
+          name: [r.name, r.country].filter(Boolean).join(language === "ar" ? "، " : ", "),
+          population: r.population || 0,
+        }));
+      }
+
+      // Cities and towns only, best match first. Photon answers too many
+      // requests with an error page, so a failure counts as no match.
+      async function photon(name) {
+        const params = new URLSearchParams({ q: name, limit: "5", osm_tag: "place" });
+        try {
+          const data = await getJson(`https://photon.komoot.io/api/?${params}`);
+          return (data.features || [])
+            .filter((f) => ["city", "town"].includes(f.properties.osm_value))
+            .map((f) => ({
+              latitude: f.geometry.coordinates[1],
+              longitude: f.geometry.coordinates[0],
+              name: [f.properties.name, f.properties.country].filter(Boolean).join("، "),
+              population: 0,
+            }));
+        } catch (_) {
+          return [];
+        }
+      }
+
+      // Spellings people use for the same Arabic name: with or without hamza
+      // on a leading alef (اسيوط / أسيوط, الاسكندرية / الإسكندرية) and ه or ة
+      // at the end (جده / جدة).
+      function arabicSpellings(city) {
+        const out = new Set();
+        const add = (s) => {
+          out.add(s);
+          if (/ه$/.test(s)) out.add(s.replace(/ه$/, "ة"));
         };
+        add(city);
+        const m = city.match(/^(ال)?ا(.+)$/);
+        if (m) {
+          add(`${m[1] || ""}إ${m[2]}`);
+          add(`${m[1] || ""}أ${m[2]}`);
+        }
+        return [...out];
+      }
+
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      // The biggest place that matches. Open-Meteo knows populations, so it
+      // picks Egypt's Alexandria over a village of the same name; Photon finds
+      // Arabic names Open-Meteo has no population for (المنصورة, عمان).
+      async function geocode(city) {
+        const arabic = ARABIC.test(city);
+        const spellings = arabic ? arabicSpellings(city) : [city];
+        const found = (
+          await Promise.all(spellings.map((s) => openMeteo(s, arabic ? "ar" : "en")))
+        )
+          .flat()
+          .sort((a, b) => b.population - a.population);
+        if (found[0] && found[0].population >= 50000) return found[0];
+        for (const s of spellings.slice(0, 2)) {
+          const place = (await photon(s))[0];
+          if (place) return place;
+          await wait(1100);
+        }
+        return found[0] || null;
       }
 
       // "05:06 (EET)" -> minutes since midnight.
@@ -98,7 +191,7 @@
 
         let prayer = null;
         if (typeof input.prayer === "string" && input.prayer.trim()) {
-          prayer = ALIASES[input.prayer.trim().toLowerCase()] || null;
+          prayer = prayerKey(input.prayer);
           if (!prayer) {
             return fail("invalid_arguments", `prayer must be one of ${PRAYERS.join(", ")}.`);
           }
@@ -121,10 +214,11 @@
             if (!found) {
               return fail(
                 "city_not_found",
-                `No city called "${city}". Ask for the city name in English.`,
+                `No city called "${city}". Ask the user to check the city name.`,
               );
             }
             ({ latitude, longitude, name: place } = found);
+            place = place || city;
           }
 
           // Today on the phone, as DD-MM-YYYY. The calculation method is left
