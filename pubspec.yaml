@@ -51,6 +51,7 @@ dependencies:
   geolocator: ^14.0.1
   geocoding: ^5.0.1
   share_plus: ^13.3.1
+  flutter_edge_ai_agent: ^0.4.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -79,6 +80,13 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Agent skills (SKILL.md), one folder each: asset folders are not recursive.
+  # A new skill also goes in AgentChatDataSourceImpl.skillNames.
+  assets:
+    - assets/skills/current-time/
+    - assets/skills/prayer-times/
+    - assets/skills/prayer-times/scripts/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -2,13 +2,17 @@ import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../features/app_settings/tool/change_language_tool.dart';
+import '../../features/chat/data/data_sources/agent_chat_data_source.dart';
+import '../../features/chat/data/data_sources/chat_data_source.dart';
 import '../../features/app_settings/tool/change_theme_tool.dart';
+import '../../features/location/tool/get_current_location_tool.dart';
 import '../../features/time/tool/get_current_time_tool.dart';
 import '../../features/weather/presentation/widgets/weather_card.dart';
 import '../../features/weather/tool/get_local_weather_tool.dart';
 import '../../features/weather/tool/get_weather_tool.dart';
 import '../tools/tool_registry.dart';
 import '../tools/tool_result_views.dart';
+import '../utils/app_constants.dart';
 import 'injection.config.dart';
 
 final sl = GetIt.instance;
@@ -34,12 +38,14 @@ abstract class ToolsInjection {
     GetCurrentTimeTool getCurrentTimeTool,
     ChangeLanguageTool changeLanguageTool,
     ChangeThemeTool changeThemeTool,
+    GetCurrentLocationTool getCurrentLocationTool,
   ) => ToolRegistry([
     getWeatherTool,
     getLocalWeatherTool,
     getCurrentTimeTool,
     changeLanguageTool,
     changeThemeTool,
+    getCurrentLocationTool,
   ]);
 
   @lazySingleton
@@ -47,4 +53,15 @@ abstract class ToolsInjection {
     GetWeatherTool.toolName: (context, data) => WeatherCard(data: data),
     GetLocalWeatherTool.toolName: (context, data) => WeatherCard(data: data),
   });
+}
+
+/// Picks how Gemma answers: the agent with skills, or plain tool calling.
+/// Switch with [AppConstants.useAgentSkills].
+@module
+abstract class ChatInjection {
+  @lazySingleton
+  ChatDataSource chatDataSource(ToolRegistry toolRegistry) =>
+      AppConstants.useAgentSkills
+      ? AgentChatDataSourceImpl(toolRegistry: toolRegistry)
+      : ChatDataSourceImpl(toolRegistry: toolRegistry);
 }

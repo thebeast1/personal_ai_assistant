@@ -1,5 +1,4 @@
 import 'package:flutter_edge_ai/engine.dart';
-import 'package:injectable/injectable.dart';
 
 import '../../../../core/tools/tool_registry.dart';
 import '../../../../core/utils/app_constants.dart';
@@ -18,9 +17,8 @@ abstract class ChatDataSource {
   Future<void> setThinking({required bool enabled});
 }
 
-/// The only class that talks to flutter_edge_ai's engine. A singleton: it
-/// holds the loaded model and the open chat.
-@LazySingleton(as: ChatDataSource)
+/// The plain chat: Gemma calls the app's tools directly. A singleton (see
+/// `ChatInjection`): it holds the loaded model and the open chat.
 class ChatDataSourceImpl implements ChatDataSource {
   ChatDataSourceImpl({required this.toolRegistry});
 
@@ -100,6 +98,7 @@ class ChatDataSourceImpl implements ChatDataSource {
   }
 
   /// TODO:: switch between built in models and gemma model in on chat.
+  /// TODO:: add swtich in the app to enable using tools or not.
   Future<InferenceChat> _openChat() {
     final tools = toolRegistry.definitions;
     return _model.openChat(
