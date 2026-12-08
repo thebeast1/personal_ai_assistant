@@ -192,9 +192,8 @@ class _FeatureChip extends StatelessWidget {
           Icon(icon, size: 16, color: colors.onSecondaryContainer),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: colors.onSecondaryContainer,
-            ),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: colors.onSecondaryContainer),
           ),
         ],
       ),

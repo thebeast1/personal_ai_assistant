@@ -8,7 +8,10 @@ void main() {
 
   test('ToolFailure sends an error code and a message', () {
     expect(
-      const ToolFailure(code: 'city_not_found', message: 'No city').toModelResponse(),
+      const ToolFailure(
+        code: 'city_not_found',
+        message: 'No city',
+      ).toModelResponse(),
       {'error': 'city_not_found', 'message': 'No city'},
     );
   });

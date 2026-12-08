@@ -19,6 +19,7 @@ Uint8List _wav(Duration length) {
       header.setUint8(o + i, s.codeUnitAt(i));
     }
   }
+
   tag(0, 'RIFF');
   header.setUint32(4, 36 + frames * 2, Endian.little);
   tag(8, 'WAVE');

@@ -47,7 +47,10 @@ void main() {
     });
 
     test('removes heading marks', () {
-      expect(AppUtil.plainText('## Packing list\nShoes'), 'Packing list\nShoes');
+      expect(
+        AppUtil.plainText('## Packing list\nShoes'),
+        'Packing list\nShoes',
+      );
     });
 
     test('removes inline code backticks and code fences', () {

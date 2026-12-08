@@ -93,9 +93,7 @@ void main() {
   });
 
   group('MessageBubble actions', () {
-    testWidgets('a finished text message shows copy and share', (
-      tester,
-    ) async {
+    testWidgets('a finished text message shows copy and share', (tester) async {
       await tester.pumpWidget(
         _app(MessageBubble(message: Message(text: 'Hi', isUser: false))),
       );

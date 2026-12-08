@@ -40,7 +40,10 @@ class RecordingPreview extends StatelessWidget {
                 key: ValueKey(isRecording),
                 padding: const EdgeInsets.only(bottom: 8),
                 child: isRecording
-                    ? _RecordingCard(duration: duration, maxDuration: maxDuration)
+                    ? _RecordingCard(
+                        duration: duration,
+                        maxDuration: maxDuration,
+                      )
                     : _RecordedCard(duration: duration, onDelete: onDelete),
               ),
       ),
@@ -61,7 +64,10 @@ class _RecordingCard extends StatelessWidget {
     final strings = AppStrings.of(context);
     final progress = maxDuration.inMilliseconds == 0
         ? 0.0
-        : (duration.inMilliseconds / maxDuration.inMilliseconds).clamp(0.0, 1.0);
+        : (duration.inMilliseconds / maxDuration.inMilliseconds).clamp(
+            0.0,
+            1.0,
+          );
     // Last 10 seconds before the limit: the time turns red as a warning.
     final nearLimit = maxDuration - duration <= const Duration(seconds: 10);
 

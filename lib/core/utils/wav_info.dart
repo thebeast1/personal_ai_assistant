@@ -4,8 +4,14 @@ import 'dart:typed_data';
 /// Length and a coarse waveform of a PCM WAV clip (what `record` writes with
 /// `AudioEncoder.wav`). Returns null for anything that isn't a readable WAV.
 class WavInfo {
-  const WavInfo._(this.duration, this._bytes, this._dataOffset, this._dataSize,
-      this._bitsPerSample, this._blockAlign);
+  const WavInfo._(
+    this.duration,
+    this._bytes,
+    this._dataOffset,
+    this._dataSize,
+    this._bitsPerSample,
+    this._blockAlign,
+  );
 
   final Duration duration;
   final Uint8List _bytes;
@@ -41,8 +47,14 @@ class WavInfo {
     if (byteRate == null || byteRate == 0 || dataOffset == null) return null;
 
     final ms = dataSize! * 1000 ~/ byteRate;
-    return WavInfo._(Duration(milliseconds: ms), bytes, dataOffset, dataSize,
-        bitsPerSample ?? 16, math.max(blockAlign ?? 2, 1));
+    return WavInfo._(
+      Duration(milliseconds: ms),
+      bytes,
+      dataOffset,
+      dataSize,
+      bitsPerSample ?? 16,
+      math.max(blockAlign ?? 2, 1),
+    );
   }
 
   /// [bars] loudness values between 0 and 1 (16-bit PCM only; flat otherwise).

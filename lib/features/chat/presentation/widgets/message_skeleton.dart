@@ -60,14 +60,15 @@ class _MessageSkeletonState extends State<MessageSkeleton>
                   animation: _controller,
                   builder: (context, child) => ShaderMask(
                     blendMode: BlendMode.srcATop,
-                    shaderCallback: (bounds) => LinearGradient(
-                      colors: [base, highlight, base],
-                      stops: const [0.35, 0.5, 0.65],
-                      transform: _SlideGradient(_controller.value),
-                    ).createShader(
-                      bounds,
-                      textDirection: Directionality.of(context),
-                    ),
+                    shaderCallback: (bounds) =>
+                        LinearGradient(
+                          colors: [base, highlight, base],
+                          stops: const [0.35, 0.5, 0.65],
+                          transform: _SlideGradient(_controller.value),
+                        ).createShader(
+                          bounds,
+                          textDirection: Directionality.of(context),
+                        ),
                     child: child,
                   ),
                   child: Column(
