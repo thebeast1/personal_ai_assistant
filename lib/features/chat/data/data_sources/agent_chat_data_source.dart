@@ -5,6 +5,7 @@ import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
 import '../../../../core/skills/tool_intent_bridge.dart';
 import '../../../../core/tools/tool_registry.dart';
 import '../../../../core/utils/app_constants.dart';
+import '../../../mcp/data/mcp_hub.dart';
 import '../../domain/entities/chat_event.dart';
 import 'agent_event_mapper.dart';
 import 'chat_data_source.dart';
@@ -12,12 +13,19 @@ import 'chat_data_source.dart';
 /// The [ChatDataSource] for agent-skills mode
 /// ([AppConstants.useAgentSkills]): Gemma answers through
 /// flutter_edge_ai_agent's [AgentSession] and reaches the app's tools only
-/// through the skills in `assets/skills/`.
+/// through the skills in `assets/skills/`, plus one skill per connected MCP
+/// server ([McpHub.skills]).
 class AgentChatDataSourceImpl implements ChatDataSource {
-  AgentChatDataSourceImpl({required this.toolRegistry, AssetBundle? bundle})
-    : _bundle = bundle ?? rootBundle;
+  AgentChatDataSourceImpl({
+    required this.toolRegistry,
+    this.mcpHub,
+    AssetBundle? bundle,
+  }) : _bundle = bundle ?? rootBundle;
 
   final ToolRegistry toolRegistry;
+
+  /// The user's MCP servers. Null leaves MCP out.
+  final McpHub? mcpHub;
   final AssetBundle _bundle;
 
   /// Every skill folder under `assets/skills/`. Each one is also listed in
@@ -36,6 +44,9 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   late SkillRegistry _skills;
   late AgentSession _agent;
 
+  /// The MCP skills now in [_skills], so the next session can swap them.
+  List<String> _mcpSkillNames = const [];
+
   @override
   Future<void> init({required void Function(int percent) onProgress}) async {
     await FlutterEdgeAi.installModel(
@@ -52,6 +63,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
       maxTokens: 4096,
     );
     _skills = SkillRegistry()..addAll(await loadSkills(), selected: true);
+    await mcpHub?.load();
     _agent = await _openSession();
   }
 
@@ -106,22 +118,38 @@ class AgentChatDataSourceImpl implements ChatDataSource {
     throw UnsupportedError('Thinking mode is off while agent skills are on.');
   }
 
-  Future<AgentSession> _openSession() => AgentSession.fromModel(
-    _model,
-    registry: _skills,
-    executors: [
-      NativeIntentExecutor(handlers: toolIntentHandlers(toolRegistry)),
-      JsSkillExecutor(sourceFor: jsSourceFor),
-      TextSkillExecutor(),
-    ],
-    maxIterations: _kMaxIterations,
-    modelType: ModelType.gemma4,
-    supportImage: true,
-    supportAudio: true,
-    temperature: 1.0,
-    topK: 64,
-    topP: 0.95,
-    maxOutputTokens: _kMaxOutputTokens,
-    systemPromptTemplate: AppConstants.agentSystemPrompt,
-  );
+  /// Puts the MCP servers' current skills in [_skills]. The skill list is
+  /// part of the system prompt, so a server added or changed shows up from
+  /// the next session on (a cleared chat).
+  void _syncMcpSkills() {
+    final hub = mcpHub;
+    if (hub == null) return;
+    _mcpSkillNames.forEach(_skills.remove);
+    final skills = hub.skills;
+    _skills.addAll(skills, selected: true);
+    _mcpSkillNames = [for (final skill in skills) skill.name];
+  }
+
+  Future<AgentSession> _openSession() {
+    _syncMcpSkills();
+    return AgentSession.fromModel(
+      _model,
+      registry: _skills,
+      executors: [
+        NativeIntentExecutor(handlers: toolIntentHandlers(toolRegistry)),
+        JsSkillExecutor(sourceFor: jsSourceFor),
+        TextSkillExecutor(),
+        if (mcpHub case final hub?) hub.executor,
+      ],
+      maxIterations: _kMaxIterations,
+      modelType: ModelType.gemma4,
+      supportImage: true,
+      supportAudio: true,
+      temperature: 1.0,
+      topK: 64,
+      topP: 0.95,
+      maxOutputTokens: _kMaxOutputTokens,
+      systemPromptTemplate: AppConstants.agentSystemPrompt,
+    );
+  }
 }

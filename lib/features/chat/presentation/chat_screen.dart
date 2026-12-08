@@ -1,9 +1,13 @@
+import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/localization/app_strings.dart';
+import 'package:personal_ai_assistant/core/services/injection.dart';
+import 'package:personal_ai_assistant/core/utils/app_constants.dart';
 import 'package:personal_ai_assistant/features/app_settings/presentation/provider/app_settings_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/chat_widget.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/loading_widget.dart';
+import 'package:personal_ai_assistant/features/mcp/data/mcp_hub.dart';
 import 'package:provider/provider.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -14,6 +18,38 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  McpHub? _mcpHub;
+
+  @override
+  void initState() {
+    super.initState();
+    // While this screen is up, the model's MCP tool calls ask here first.
+    if (AppConstants.useAgentSkills) {
+      _mcpHub = sl<McpHub>()..permissionPrompt = _askMcpPermission;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_mcpHub?.permissionPrompt == _askMcpPermission) {
+      _mcpHub?.permissionPrompt = null;
+    }
+    super.dispose();
+  }
+
+  Future<McpPermissionResult> _askMcpPermission(
+    McpPermissionRequest request, {
+    String? serverName,
+  }) async {
+    if (!mounted) return McpPermissionResult.deny;
+    return McpToolCallPermissionDialog.show(
+      context,
+      toolName: request.toolName,
+      argumentJson: request.input,
+      serverName: serverName,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
@@ -23,6 +59,7 @@ class _ChatScreenState extends State<ChatScreen> {
         centerTitle: true,
         leading: const _ClearChatButton(),
         actions: const [
+          if (AppConstants.useAgentSkills) _McpServersButton(),
           _ThinkingToggle(),
           _LanguageButton(),
           SizedBox(width: 8),
@@ -40,6 +77,40 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+}
+
+/// Opens the MCP server manager: add a server (URL and an optional auth
+/// header), turn its tools on or off, or always allow one.
+class _McpServersButton extends StatelessWidget {
+  const _McpServersButton();
+
+  Future<void> _open(BuildContext context) async {
+    final strings = AppStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final hub = sl<McpHub>();
+    await hub.load();
+    if (!context.mounted) return;
+    var changed = false;
+    await McpManagerView.showAdaptive(
+      context,
+      servers: hub.servers,
+      onChanged: (servers) {
+        changed = true;
+        hub.update(servers);
+      },
+    );
+    if (!changed) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(strings.mcpChangesNextChat)));
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    onPressed: () => _open(context),
+    tooltip: AppStrings.of(context).mcpServers,
+    icon: const Icon(Icons.hub_outlined),
+  );
 }
 
 /// Turns thinking mode on or off. Lit while on, a spinner while the chat
