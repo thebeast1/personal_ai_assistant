@@ -9,7 +9,7 @@ abstract final class AppConstants {
   /// Answers through agent skills (SKILL.md files in `assets/skills/`) instead
   /// of calling the app's tools directly. Only the tools that have a skill can
   /// be reached this way, and thinking mode is off.
-  static const bool useAgentSkills = false;
+  static const bool useAgentSkills = true;
 
   /// Who Khadeja is and how she talks. Shared by both system prompts.
   static const String _persona =
