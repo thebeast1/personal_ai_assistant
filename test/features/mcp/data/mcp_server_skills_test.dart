@@ -101,5 +101,31 @@ void main() {
       );
       expect(skill.instructions, contains('Arguments: none.'));
     });
+
+    test('cuts long descriptions to keep the skill small', () {
+      final long = mcpServerSkill(
+        McpServerConfig(
+          url: 'https://github.example/mcp',
+          name: 'GitHub',
+          tools: [
+            McpTool(
+              name: 'list_issues',
+              description:
+                  'List issues in a repository.\n\nPagination: ${'x' * 500}',
+              inputSchema: {
+                'properties': {
+                  'owner': {'type': 'string', 'description': 'y' * 300},
+                },
+              },
+            ),
+          ],
+        ),
+      );
+
+      expect(long.instructions, contains('List issues in a repository.\n'));
+      expect(long.instructions, isNot(contains('Pagination')));
+      expect(long.instructions, contains('${'y' * 97}...'));
+      expect(long.instructions, isNot(contains('y' * 98)));
+    });
   });
 }

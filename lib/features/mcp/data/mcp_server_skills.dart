@@ -82,7 +82,7 @@ String _instructions(String title, List<McpTool> tools) {
     buffer
       ..writeln()
       ..writeln('### ${tool.name}');
-    final description = tool.description.trim();
+    final description = _shorten(tool.description, _maxToolDescription);
     if (description.isNotEmpty) buffer.writeln(description);
     final arguments = _arguments(tool.inputSchema);
     buffer.writeln();
@@ -128,8 +128,11 @@ String _argument(String name, Object? spec, {required bool required}) {
     required ? 'required' : 'optional',
   ];
   final line = StringBuffer('- `$name` (${parts.join(', ')})');
-  final description = (map['description'] as String?)?.trim();
-  if (description != null && description.isNotEmpty) {
+  final description = _shorten(
+    map['description'] as String? ?? '',
+    _maxArgumentDescription,
+  );
+  if (description.isNotEmpty) {
     line.write(': $description');
   }
   final allowed = map['enum'];
@@ -137,4 +140,17 @@ String _argument(String name, Object? spec, {required bool required}) {
     line.write(' One of: ${allowed.map((v) => '`$v`').join(', ')}.');
   }
   return line.toString();
+}
+
+/// Servers like GitHub's write long tool descriptions; the whole skill must
+/// fit in the on-device model's small context, so each one is cut down.
+const _maxToolDescription = 200;
+const _maxArgumentDescription = 100;
+
+/// The first paragraph of [text], on one line, at most [max] characters.
+String _shorten(String text, int max) {
+  final paragraph = text.trim().split(RegExp(r'\n\s*\n')).first;
+  final line = paragraph.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (line.length <= max) return line;
+  return '${line.substring(0, max - 3).trimRight()}...';
 }
