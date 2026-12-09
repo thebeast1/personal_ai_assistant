@@ -76,6 +76,14 @@ String _instructions(String title, List<McpTool> tools) {
       '- **input**: a JSON string with its arguments, for example '
       '`{"name": "value"}`. Use `{}` when it takes none.',
     )
+    ..writeln(
+      '- If the tool takes `perPage` or a similar limit, ask for at most 5 '
+      'results.',
+    )
+    ..writeln(
+      '- If a required argument is missing from the request (an owner or '
+      'repository name, say), ask the user for it instead of guessing.',
+    )
     ..writeln()
     ..writeln('## Tools');
   for (final tool in tools) {

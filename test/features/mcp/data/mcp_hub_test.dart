@@ -190,6 +190,19 @@ void main() {
       expect(asked, isEmpty);
     });
 
+    test('a long result is cut to fit the model', () async {
+      answerPermission(McpPermissionResult.allowOnce);
+      clients.single.reply = McpToolResult(text: 'x' * 10000, isError: false);
+
+      final result = await hub.executor.execute(_call('turn_on_light'), '{}');
+
+      final text = (result as TextResult).text;
+      expect(text, startsWith('x' * 3000));
+      expect(text, isNot(contains('x' * 3001)));
+      expect(text, contains('7000 more characters'));
+      expect(text, contains('perPage'));
+    });
+
     test('a tool error from the server comes back as an error', () async {
       answerPermission(McpPermissionResult.allowOnce);
       clients.single.reply = const McpToolResult(

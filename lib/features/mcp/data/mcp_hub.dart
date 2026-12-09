@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
@@ -126,7 +125,7 @@ class McpHub extends ChangeNotifier {
       notifyListeners();
       await _local.save(_servers);
     } catch (e) {
-      log('MCP server $url did not connect: $e', name: 'McpHub');
+      debugPrint('MCP server $url did not connect: $e');
     }
   }
 
@@ -169,7 +168,7 @@ class McpHub extends ChangeNotifier {
         serverName: server.name.isNotEmpty ? server.name : server.url,
       );
     } catch (e) {
-      log('MCP permission prompt failed: $e', name: 'McpHub');
+      debugPrint('MCP permission prompt failed: $e');
       return false;
     }
     if (result == McpPermissionResult.alwaysAllow) {
@@ -253,15 +252,34 @@ class _McpHubExecutor extends SkillExecutor {
 
     try {
       final result = await client.callTool(toolName, arguments);
+      debugPrint(
+        'MCP $toolName returned ${result.text.length} chars'
+        '${result.isError ? ' (error)' : ''}',
+      );
       if (result.isError) {
         return ErrorResult(
-          result.text.isEmpty ? 'MCP tool "$toolName" failed.' : result.text,
+          result.text.isEmpty
+              ? 'MCP tool "$toolName" failed.'
+              : _cap(result.text, maxResultChars),
         );
       }
-      return TextResult(result.text);
+      return TextResult(_cap(result.text, maxResultChars));
     } on McpException catch (e) {
-      return ErrorResult(e.message);
+      debugPrint('MCP $toolName failed: ${e.message}');
+      return ErrorResult(_cap(e.message, maxResultChars));
     }
+  }
+
+  /// The most of a result the model is given. The on-device model's whole
+  /// context is 4096 tokens, and a server can return far more than that
+  /// (GitHub lists 30 pull requests by default).
+  static const maxResultChars = 3000;
+
+  static String _cap(String text, int max) {
+    if (text.length <= max) return text;
+    return '${text.substring(0, max)}\n[Cut: ${text.length - max} more '
+        'characters not shown. If the tool takes perPage or a limit, call it '
+        'again asking for fewer results.]';
   }
 
   static Map<String, dynamic> _parseArguments(String dataJson) {

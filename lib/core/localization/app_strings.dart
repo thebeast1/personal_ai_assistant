@@ -81,6 +81,11 @@ class AppStrings {
   );
   String get cancel => _t('Cancel', 'إلغاء');
 
+  String get noReply => _t(
+    "I couldn't answer that. Try again, or ask in a simpler way.",
+    'لم أستطع الرد على ذلك. حاول مرة أخرى أو اسأل بطريقة أبسط.',
+  );
+
   // MCP servers
   String get mcpServers => _t('MCP servers', 'خوادم MCP');
   String get mcpChangesNextChat => _t(

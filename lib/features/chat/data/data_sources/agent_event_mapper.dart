@@ -1,5 +1,4 @@
-import 'dart:developer';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
 
 import '../../../../core/skills/tool_intent_bridge.dart';
@@ -20,6 +19,7 @@ Stream<ChatEvent> agentToChatEvents(Stream<AgentEvent> events) async* {
       case TextChunkEvent(:final text) when text.isNotEmpty:
         yield TextChunk(text);
       case ToolCallEvent(:final toolName, :final args):
+        debugPrint('Agent called $toolName $args');
         final name = switch (toolName) {
           AgentToolNames.runIntent => args['intent'],
           AgentToolNames.runSkill => args['skillName'],
@@ -27,17 +27,29 @@ Stream<ChatEvent> agentToChatEvents(Stream<AgentEvent> events) async* {
         };
         pending = name is String && name.trim().isNotEmpty ? name.trim() : null;
       case ToolResultEvent(:final result) when pending != null:
+        debugPrint('Agent got ${_describe(result)}');
         yield ToolExecuted(pending, toToolResult(result));
         pending = null;
+      case ToolResultEvent(:final result):
+        debugPrint('Agent got ${_describe(result)}');
       case SkillLoadEvent(:final skillName, :final found):
-        log('Agent loaded skill "$skillName" (found: $found)');
+        debugPrint('Agent loaded skill "$skillName" (found: $found)');
       case AgentErrorEvent(:final message):
         // Already fed back to the model, which explains it in the reply.
-        log('Agent error: $message');
+        debugPrint('Agent error: $message');
       case MaxIterationsEvent(:final iterations):
-        log('Agent stopped after $iterations iterations');
+        debugPrint('Agent stopped after $iterations iterations');
+      case EmptyAnswerEvent(:final skillName):
+        debugPrint('Agent gave no answer after loading "$skillName"');
       default:
         break;
     }
   }
 }
+
+/// A short form of a tool's result for the console.
+String _describe(SkillResult result) => switch (result) {
+  TextResult(:final text) => 'text (${text.length} chars)',
+  ErrorResult(:final message) => 'error: $message',
+  _ => result.runtimeType.toString(),
+};

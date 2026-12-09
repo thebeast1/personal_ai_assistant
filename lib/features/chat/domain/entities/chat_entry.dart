@@ -22,6 +22,12 @@ final class MessageEntry extends ChatEntry {
   final Duration? responseTime;
 }
 
+/// Shown when a reply ended with no text and nothing else to show, so the
+/// user isn't left with silence. The cause is printed to the console.
+final class NoReplyEntry extends ChatEntry {
+  const NoReplyEntry();
+}
+
 /// The card for a tool that succeeded, for example the weather card.
 final class ToolResultEntry extends ChatEntry {
   const ToolResultEntry(this.toolName, this.data);

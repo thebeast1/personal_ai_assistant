@@ -99,6 +99,7 @@ class ChatProvider extends ChangeNotifier {
     _isGeneratingRespond = true;
     notifyListeners();
 
+    final entriesBefore = _chatList.length;
     try {
       // Awaited so `finally` runs only after the last event has arrived.
       await for (final event in _sendMessageUseCase(userMessage)) {
@@ -115,10 +116,15 @@ class ChatProvider extends ChangeNotifier {
         }
         notifyListeners();
       }
-    } catch (e) {
-      log("Error in send: $e");
+    } catch (e, stack) {
+      debugPrint('Error in send: $e\n$stack');
     } finally {
       _finishGenerationHandler();
+      // Nothing came back: no text, no card. Say so instead of nothing.
+      if (_chatList.length == entriesBefore) {
+        _chatList.add(const NoReplyEntry());
+        notifyListeners();
+      }
     }
   }
 
