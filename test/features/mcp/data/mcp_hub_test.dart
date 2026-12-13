@@ -203,6 +203,23 @@ void main() {
       expect(text, contains('perPage'));
     });
 
+    test('a JSON result is compacted before the model sees it', () async {
+      answerPermission(McpPermissionResult.allowOnce);
+      clients.single.reply = const McpToolResult(
+        text:
+            '[{"number": 1, "title": "Fix", "node_id": "PR_x", '
+            '"user": {"login": "octocat", "id": 9}}]',
+        isError: false,
+      );
+
+      final result = await hub.executor.execute(_call('turn_on_light'), '{}');
+
+      expect(
+        (result as TextResult).text,
+        '[{"number":1,"title":"Fix","user":"octocat"}]',
+      );
+    });
+
     test('a tool error from the server comes back as an error', () async {
       answerPermission(McpPermissionResult.allowOnce);
       clients.single.reply = const McpToolResult(

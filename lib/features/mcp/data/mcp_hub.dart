@@ -6,6 +6,7 @@ import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
 import 'package:injectable/injectable.dart';
 
 import 'data_sources/mcp_servers_local_data_source.dart';
+import 'mcp_result_compactor.dart';
 import 'mcp_server_skills.dart';
 
 /// Asks the user whether a model's MCP tool call may run. The chat screen
@@ -252,18 +253,20 @@ class _McpHubExecutor extends SkillExecutor {
 
     try {
       final result = await client.callTool(toolName, arguments);
-      debugPrint(
-        'MCP $toolName returned ${result.text.length} chars'
-        '${result.isError ? ' (error)' : ''}',
-      );
       if (result.isError) {
+        debugPrint('MCP $toolName failed: ${result.text.length} chars');
         return ErrorResult(
           result.text.isEmpty
               ? 'MCP tool "$toolName" failed.'
               : _cap(result.text, maxResultChars),
         );
       }
-      return TextResult(_cap(result.text, maxResultChars));
+      final compact = compactMcpResult(result.text);
+      debugPrint(
+        'MCP $toolName returned ${result.text.length} chars, '
+        '${compact.length} after compacting',
+      );
+      return TextResult(_cap(compact, maxResultChars));
     } on McpException catch (e) {
       debugPrint('MCP $toolName failed: ${e.message}');
       return ErrorResult(_cap(e.message, maxResultChars));
