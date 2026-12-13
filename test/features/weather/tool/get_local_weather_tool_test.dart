@@ -46,9 +46,7 @@ void main() {
   });
 
   test('no location tells Gemma to ask for the city', () async {
-    when(
-      () => useCase(any()),
-    ).thenAnswer((_) async => Left(LocationFailure()));
+    when(() => useCase(any())).thenAnswer((_) async => Left(LocationFailure()));
 
     final result = await tool.execute({}) as ToolFailure;
 

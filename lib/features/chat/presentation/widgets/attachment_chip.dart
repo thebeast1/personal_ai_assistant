@@ -16,7 +16,7 @@ class AttachmentChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      final image = this.image;
+    final image = this.image;
     return AnimatedSize(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOutCubic,

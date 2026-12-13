@@ -22,7 +22,10 @@ void main() {
   });
 
   void respond(String url, Object response) => when(
-    () => network.get(url: url, queryParams: any(named: 'queryParams')),
+    () => network.get(
+      url: url,
+      queryParams: any(named: 'queryParams'),
+    ),
   ).thenAnswer((_) async => response);
 
   group('searchCity', () {
@@ -68,7 +71,8 @@ void main() {
       );
 
       expect(
-        () => dataSource.searchCity(params: GetWeatherParams(city: 'Blorptown')),
+        () =>
+            dataSource.searchCity(params: GetWeatherParams(city: 'Blorptown')),
         throwsA(isA<NotFoundException>()),
       );
     });

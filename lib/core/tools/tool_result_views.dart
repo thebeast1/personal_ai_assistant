@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-typedef ToolResultBuilder =
-    Widget Function(BuildContext context, Map<String, dynamic> data);
+typedef ToolResultBuilder = Widget Function(
+  BuildContext context,
+  Map<String, dynamic> data,
+);
 
 /// Maps a tool name to the card shown in the chat when that tool succeeds.
 /// Each feature registers its own builder, so the chat can show a weather

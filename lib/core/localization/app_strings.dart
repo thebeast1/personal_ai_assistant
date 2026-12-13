@@ -81,6 +81,18 @@ class AppStrings {
   );
   String get cancel => _t('Cancel', 'إلغاء');
 
+  String get noReply => _t(
+    "I couldn't answer that. Try again, or ask in a simpler way.",
+    'لم أستطع الرد على ذلك. حاول مرة أخرى أو اسأل بطريقة أبسط.',
+  );
+
+  // MCP servers
+  String get mcpServers => _t('MCP servers', 'خوادم MCP');
+  String get mcpChangesNextChat => _t(
+    'Saved. New or changed servers are used from the next new conversation.',
+    'تم الحفظ. تُستخدم الخوادم الجديدة أو المعدّلة من المحادثة الجديدة القادمة.',
+  );
+
   // Message actions
   String get copy => _t('Copy', 'نسخ');
   String get copied => _t('Copied', 'تم النسخ');

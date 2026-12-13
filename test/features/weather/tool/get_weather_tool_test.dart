@@ -45,7 +45,11 @@ void main() {
       {'city': 42},
     ]) {
       final result = await tool.execute(args);
-      expect((result as ToolFailure).code, 'invalid_arguments', reason: '$args');
+      expect(
+        (result as ToolFailure).code,
+        'invalid_arguments',
+        reason: '$args',
+      );
     }
     verifyNever(() => useCase(any()));
   });

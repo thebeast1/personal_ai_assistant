@@ -58,12 +58,11 @@ void main() {
   test('with a location: weather for those coordinates', () async {
     when(() => getLocation(any())).thenAnswer((_) async => const Right(giza));
     GeoLocationModel? asked;
-    when(
-      () => repository.getWeatherForPlace(place: any(named: 'place')),
-    ).thenAnswer((call) async {
-      asked = call.namedArguments[#place] as GeoLocationModel;
-      return const Right(weather);
-    });
+    when(() => repository.getWeatherForPlace(place: any(named: 'place')))
+        .thenAnswer((call) async {
+          asked = call.namedArguments[#place] as GeoLocationModel;
+          return const Right(weather);
+        });
 
     final result = await useCase(const NoParams());
 
@@ -73,24 +72,25 @@ void main() {
     expect(asked?.name, 'Giza');
   });
 
-  test('without a location: LocationFailure, and no city is guessed',
-      () async {
-    when(
-      () => getLocation(any()),
-    ).thenAnswer((_) async => Left(LocationFailure()));
+  test('without a location: LocationFailure, and no city is guessed', () async {
+    when(() => getLocation(any()))
+        .thenAnswer((_) async => Left(LocationFailure()));
 
     final result = await useCase(const NoParams());
 
     expect(result.fold((f) => f, (_) => null), isA<LocationFailure>());
-    verifyNever(() => repository.getCurrentWeather(params: any(named: 'params')));
-    verifyNever(() => repository.getWeatherForPlace(place: any(named: 'place')));
+    verifyNever(
+      () => repository.getCurrentWeather(params: any(named: 'params')),
+    );
+    verifyNever(
+      () => repository.getWeatherForPlace(place: any(named: 'place')),
+    );
   });
 
   test('location OK but no internet: the failure', () async {
     when(() => getLocation(any())).thenAnswer((_) async => const Right(giza));
-    when(
-      () => repository.getWeatherForPlace(place: any(named: 'place')),
-    ).thenAnswer((_) async => Left(NetworkFailure()));
+    when(() => repository.getWeatherForPlace(place: any(named: 'place')))
+        .thenAnswer((_) async => Left(NetworkFailure()));
 
     final result = await useCase(const NoParams());
 

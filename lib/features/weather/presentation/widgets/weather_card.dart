@@ -130,9 +130,8 @@ class _Stat extends StatelessWidget {
         Icon(icon, size: 16, color: colors.onSurfaceVariant),
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colors.onSurfaceVariant),
         ),
       ],
     );

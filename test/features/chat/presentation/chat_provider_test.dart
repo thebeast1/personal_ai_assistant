@@ -105,6 +105,36 @@ void main() {
     expect(provider.chatList.whereType<ToolResultEntry>(), isEmpty);
   });
 
+  test('a reply with no text says so instead of showing nothing', () async {
+    replyWith(const Stream.empty());
+
+    await provider.send(userMessage);
+
+    expect(provider.chatList.last, isA<NoReplyEntry>());
+    expect(provider.isGeneratingRespond, isFalse);
+  });
+
+  test('an error before any text also says so', () async {
+    replyWith(Stream.error(StateError('context full')));
+
+    await provider.send(userMessage);
+
+    expect(provider.chatList, hasLength(2));
+    expect(provider.chatList.last, isA<NoReplyEntry>());
+  });
+
+  test('a tool card alone is a reply', () async {
+    replyWith(
+      Stream.fromIterable([
+        ToolExecuted('get_weather', const ToolSuccess({'city': 'Cairo'})),
+      ]),
+    );
+
+    await provider.send(userMessage);
+
+    expect(provider.chatList.last, isA<ToolResultEntry>());
+  });
+
   test(
     'an error mid-reply keeps the partial text and stops generating',
     () async {

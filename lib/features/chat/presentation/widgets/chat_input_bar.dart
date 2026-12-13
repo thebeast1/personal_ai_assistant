@@ -72,7 +72,6 @@ class _ChatInputBarContent extends StatelessWidget {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -151,17 +150,17 @@ class _ChatInputBarContent extends StatelessWidget {
                             icon: AnimatedSwitcher(
                               duration: const Duration(milliseconds: 200),
                               transitionBuilder: (child, animation) =>
-                                  ScaleTransition(scale: animation, child: child),
+                                  ScaleTransition(
+                                    scale: animation,
+                                    child: child,
+                                  ),
                               child: composerProvider.isRecording
                                   ? Icon(
                                       Icons.stop_circle_rounded,
                                       key: const ValueKey('stop'),
                                       color: colors.error,
                                     )
-                                  : const Icon(
-                                      Icons.mic,
-                                      key: ValueKey('mic'),
-                                    ),
+                                  : const Icon(Icons.mic, key: ValueKey('mic')),
                             ),
                           ),
                           border: OutlineInputBorder(

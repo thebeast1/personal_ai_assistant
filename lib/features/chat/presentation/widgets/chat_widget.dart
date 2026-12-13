@@ -1,4 +1,5 @@
 import 'package:flutter_edge_ai/engine.dart';
+import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/services/injection.dart';
 import 'package:personal_ai_assistant/core/tools/tool_result_views.dart';
@@ -65,6 +66,7 @@ class _ChatListWidget extends StatelessWidget {
                   ),
                 ToolResultEntry(:final toolName, :final data) =>
                   _ToolResultCard(toolName: toolName, data: data),
+                NoReplyEntry() => const _NoReplyNotice(),
               };
             },
           ),
@@ -104,6 +106,31 @@ class _DraftReply extends StatelessWidget {
 
 /// The card a tool registered for its result, start-aligned like the
 /// assistant's bubbles. Nothing when the tool has no card.
+/// In place of a reply that never came.
+class _NoReplyNotice extends StatelessWidget {
+  const _NoReplyNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(52, 4, 12, 4),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline_rounded, size: 18, color: colors.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              AppStrings.of(context).noReply,
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ToolResultCard extends StatelessWidget {
   const _ToolResultCard({required this.toolName, required this.data});
 

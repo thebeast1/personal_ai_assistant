@@ -40,6 +40,11 @@ class MyApp extends StatelessWidget {
       locale: settings.locale,
       supportedLocales: AppSettingsProvider.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // The agent package's MCP manager and permission dialog are built on
+      // package:flutter/material.dart; the bridge gives them its Theme and
+      // MaterialLocalizations, which this material_ui app doesn't provide.
+      // ignore: deprecated_member_use
+      builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
       // Light and dark themes from the same seed. Follows the phone unless the
       // user picked light or dark (through Khadeja's change_theme tool).
       theme: _theme(Brightness.light),

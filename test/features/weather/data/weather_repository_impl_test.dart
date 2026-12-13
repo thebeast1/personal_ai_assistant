@@ -44,12 +44,10 @@ void main() {
   });
 
   test('finds the city, then returns its weather', () async {
-    when(
-      () => remote.searchCity(params: any(named: 'params')),
-    ).thenAnswer((_) async => place);
-    when(
-      () => remote.getCurrentWeather(place: place),
-    ).thenAnswer((_) async => weather);
+    when(() => remote.searchCity(params: any(named: 'params')))
+        .thenAnswer((_) async => place);
+    when(() => remote.getCurrentWeather(place: place))
+        .thenAnswer((_) async => weather);
 
     final result = await repository.getCurrentWeather(params: params);
 
@@ -57,9 +55,8 @@ void main() {
   });
 
   Future<Failure> failureFor(Object error) async {
-    when(
-      () => remote.searchCity(params: any(named: 'params')),
-    ).thenThrow(error);
+    when(() => remote.searchCity(params: any(named: 'params')))
+        .thenThrow(error);
     final result = await repository.getCurrentWeather(params: params);
     return result.fold((f) => f, (_) => throw 'expected Left');
   }
@@ -84,14 +81,16 @@ void main() {
   });
 
   test('anything else becomes ServerFailure', () async {
-    expect(await failureFor(const FormatException('bad')), isA<ServerFailure>());
+    expect(
+      await failureFor(const FormatException('bad')),
+      isA<ServerFailure>(),
+    );
   });
 
   group('getWeatherForPlace', () {
     test('gets the weather for the given coordinates', () async {
-      when(
-        () => remote.getCurrentWeather(place: place),
-      ).thenAnswer((_) async => weather);
+      when(() => remote.getCurrentWeather(place: place))
+          .thenAnswer((_) async => weather);
 
       final result = await repository.getWeatherForPlace(place: place);
 

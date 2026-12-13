@@ -6,6 +6,7 @@ import '../../features/chat/data/data_sources/agent_chat_data_source.dart';
 import '../../features/chat/data/data_sources/chat_data_source.dart';
 import '../../features/app_settings/tool/change_theme_tool.dart';
 import '../../features/location/tool/get_current_location_tool.dart';
+import '../../features/mcp/data/mcp_hub.dart';
 import '../../features/prayer_times/data/models/prayer_times_model.dart';
 import '../../features/prayer_times/presentation/widgets/prayer_times_card.dart';
 import '../../features/time/tool/get_current_time_tool.dart';
@@ -63,8 +64,8 @@ abstract class ToolsInjection {
 @module
 abstract class ChatInjection {
   @lazySingleton
-  ChatDataSource chatDataSource(ToolRegistry toolRegistry) =>
+  ChatDataSource chatDataSource(ToolRegistry toolRegistry, McpHub mcpHub) =>
       AppConstants.useAgentSkills
-      ? AgentChatDataSourceImpl(toolRegistry: toolRegistry)
+      ? AgentChatDataSourceImpl(toolRegistry: toolRegistry, mcpHub: mcpHub)
       : ChatDataSourceImpl(toolRegistry: toolRegistry);
 }

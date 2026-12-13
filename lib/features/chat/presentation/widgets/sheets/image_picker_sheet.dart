@@ -18,7 +18,6 @@ class ImagePickerSheet extends StatefulWidget {
 }
 
 class _ImagePickerSheetState extends State<ImagePickerSheet> {
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(

@@ -54,13 +54,17 @@ class EmptyChatWidget extends StatelessWidget {
               Text(
                 strings.emptyChatTitle,
                 textAlign: TextAlign.center,
-                style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
+                style: text.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 strings.emptyChatSubtitle,
                 textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                style: text.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 24),
               for (final suggestion in suggestions)
