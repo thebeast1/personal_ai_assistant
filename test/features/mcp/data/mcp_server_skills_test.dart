@@ -79,6 +79,13 @@ void main() {
       expect(inferSkillType(skill.instructions), SkillType.mcp);
     });
 
+    test('points the model at allowed values and away from counting', () {
+      final skill = mcpServerSkill(home);
+      expect(skill.instructions, contains('allowed values'));
+      expect(skill.instructions, contains('open, closed or all'));
+      expect(skill.instructions, contains('"how many"'));
+    });
+
     test('lists only enabled tools, in the description too', () {
       expect(skill.description, contains('turn_on_light, get_status'));
       expect(skill.description, isNot(contains('factory_reset')));

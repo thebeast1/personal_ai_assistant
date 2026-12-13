@@ -81,6 +81,15 @@ String _instructions(String title, List<McpTool> tools) {
       'results.',
     )
     ..writeln(
+      '- Read each argument\'s allowed values: one tool often covers several '
+      'cases, such as a `state` of open, closed or all.',
+    )
+    ..writeln(
+      '- You only see the first results, so do not count them to answer '
+      '"how many". Use a search tool that returns a total count if there is '
+      'one; otherwise say you can only see some of them.',
+    )
+    ..writeln(
       '- If a required argument is missing from the request (an owner or '
       'repository name, say), ask the user for it instead of guessing.',
     )
