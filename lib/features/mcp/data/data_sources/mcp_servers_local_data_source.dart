@@ -14,6 +14,11 @@ abstract class McpServersLocalDataSource {
   Future<List<McpServerConfig>> read();
 
   Future<void> save(List<McpServerConfig> servers);
+
+  /// The user's notes for the assistant, by server URL.
+  Future<Map<String, String>> readNotes();
+
+  Future<void> saveNotes(Map<String, String> notes);
 }
 
 @LazySingleton(as: McpServersLocalDataSource)
@@ -21,6 +26,9 @@ class McpServersLocalDataSourceImpl implements McpServersLocalDataSource {
   McpServersLocalDataSourceImpl(this._prefs, this._secure);
 
   static const serversKey = 'mcp_servers';
+
+  /// The user's notes for the assistant, a JSON object by server URL.
+  static const notesKey = 'mcp_server_notes';
 
   /// Secure-storage key of a server's header value.
   static String headerValueKey(String url) => 'mcp_header_value:$url';
@@ -72,6 +80,25 @@ class McpServersLocalDataSourceImpl implements McpServersLocalDataSource {
       jsonEncode([for (final server in servers) mcpServerToJson(server)]),
     );
   }
+
+  @override
+  Future<Map<String, String>> readNotes() async {
+    final raw = _prefs.getString(notesKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final MapEntry(:key, :value) in map.entries)
+          if (value is String) key: value,
+      };
+    } on Object {
+      return {};
+    }
+  }
+
+  @override
+  Future<void> saveNotes(Map<String, String> notes) =>
+      _prefs.setString(notesKey, jsonEncode(notes));
 
   Future<Set<String>> _savedUrls() async {
     final raw = _prefs.getString(serversKey);

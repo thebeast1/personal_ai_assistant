@@ -38,6 +38,7 @@ class McpHub extends ChangeNotifier {
   static const connectTimeout = Duration(seconds: 15);
 
   List<McpServerConfig> _servers = const [];
+  Map<String, String> _notes = const {};
   final Map<String, McpClient> _clients = {};
   final Map<String, String> _connectionKeys = {};
   final Set<Future<void>> _connecting = {};
@@ -55,12 +56,29 @@ class McpHub extends ChangeNotifier {
 
   /// One skill per enabled server with enabled tools, for the agent's
   /// registry. Names start with [mcpSkillPrefix].
-  List<Skill> get skills => mcpServerSkills(_servers);
+  List<Skill> get skills => mcpServerSkills(_servers, notes: _notes);
+
+  /// The user's notes for the assistant, by server URL (e.g. "My GitHub
+  /// username is octocat"). Each goes into its server's skill.
+  Map<String, String> get notes => Map.unmodifiable(_notes);
+
+  /// Saves the note for the server at [url]; an empty note removes it.
+  Future<void> setNote(String url, String note) async {
+    final trimmed = note.trim();
+    _notes = {
+      for (final MapEntry(:key, :value) in _notes.entries)
+        if (key != url) key: value,
+      if (trimmed.isNotEmpty) url: trimmed,
+    };
+    notifyListeners();
+    await _local.saveNotes(_notes);
+  }
 
   /// Reads the saved servers and starts connecting them. Safe to call more
   /// than once: later calls wait for the first.
   Future<void> load() => _loading ??= () async {
     _servers = await _local.read();
+    _notes = await _local.readNotes();
     _syncClients();
     notifyListeners();
   }();
@@ -70,8 +88,16 @@ class McpHub extends ChangeNotifier {
   Future<void> update(List<McpServerConfig> servers) async {
     _servers = List.of(servers);
     _syncClients();
+    // A removed server's note goes with it.
+    final urls = {for (final server in _servers) server.url};
+    final notesBefore = _notes.length;
+    _notes = {
+      for (final MapEntry(:key, :value) in _notes.entries)
+        if (urls.contains(key)) key: value,
+    };
     notifyListeners();
     await _local.save(_servers);
+    if (_notes.length != notesBefore) await _local.saveNotes(_notes);
   }
 
   /// Waits for servers still connecting, at most [connectTimeout].

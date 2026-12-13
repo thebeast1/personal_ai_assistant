@@ -27,6 +27,12 @@ class _NoServers implements McpServersLocalDataSource {
 
   @override
   Future<void> save(List<McpServerConfig> servers) async {}
+
+  @override
+  Future<Map<String, String>> readNotes() async => {};
+
+  @override
+  Future<void> saveNotes(Map<String, String> notes) async {}
 }
 
 void main() {
@@ -56,11 +62,16 @@ void main() {
     );
   }
 
-  Future<void> tapMcpButton(WidgetTester tester) async {
+  Future<void> openMcpMenu(WidgetTester tester, String item) async {
     await tester.tap(find.byIcon(Icons.hub_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(item));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
   }
+
+  Future<void> tapMcpButton(WidgetTester tester) =>
+      openMcpMenu(tester, 'Manage servers');
 
   testWidgets('the MCP button opens the server manager', (tester) async {
     await pumpChatScreen(tester);
@@ -78,5 +89,31 @@ void main() {
     await tapMcpButton(tester);
 
     expect(find.text('Add server'), findsOneWidget);
+  });
+
+  testWidgets('the notes item opens the notes sheet', (tester) async {
+    await pumpChatScreen(tester);
+    await openMcpMenu(tester, 'Notes for the assistant');
+
+    expect(find.text('Add an MCP server first.'), findsOneWidget);
+  });
+
+  testWidgets('a saved note reaches the hub', (tester) async {
+    const url = 'https://github.example/mcp';
+    final hub = sl<McpHub>();
+    await hub.load();
+    await hub.update([const McpServerConfig(url: url, name: 'GitHub')]);
+
+    await pumpChatScreen(tester);
+    await openMcpMenu(tester, 'Notes for the assistant');
+    await tester.enterText(
+      find.byType(EditableText).last,
+      'My username is octocat.',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(hub.notes, {url: 'My username is octocat.'});
+    expect(find.textContaining('Notes are used'), findsOneWidget);
   });
 }

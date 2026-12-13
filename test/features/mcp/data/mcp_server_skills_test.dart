@@ -86,6 +86,39 @@ void main() {
       expect(skill.instructions, contains('"how many"'));
     });
 
+    test('has no notes section without a note', () {
+      final skill = mcpServerSkill(home);
+      expect(skill.instructions, isNot(contains('Notes from the user')));
+      expect(skill.instructions, contains('ask the user for it'));
+    });
+
+    test('puts the user\'s note in the skill and points the model at it', () {
+      final skill = mcpServerSkill(
+        home,
+        note: ' My GitHub username is octocat. ',
+      );
+      expect(skill.instructions, contains('## Notes from the user'));
+      expect(
+        skill.instructions,
+        contains('\nMy GitHub username is octocat.\n'),
+      );
+      expect(skill.instructions, contains('take it from the notes'));
+    });
+
+    test('mcpServerSkills gives each server its own note', () {
+      const other = McpServerConfig(
+        url: 'https://other.example/mcp',
+        name: 'Other',
+        tools: [status],
+      );
+      final skills = mcpServerSkills(
+        [home, other],
+        notes: {home.url: 'Home note'},
+      );
+      expect(skills.first.instructions, contains('Home note'));
+      expect(skills.last.instructions, isNot(contains('Home note')));
+    });
+
     test('lists only enabled tools, in the description too', () {
       expect(skill.description, contains('turn_on_light, get_status'));
       expect(skill.description, isNot(contains('factory_reset')));

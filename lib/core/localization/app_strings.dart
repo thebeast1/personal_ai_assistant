@@ -92,6 +92,25 @@ class AppStrings {
     'Saved. New or changed servers are used from the next new conversation.',
     'تم الحفظ. تُستخدم الخوادم الجديدة أو المعدّلة من المحادثة الجديدة القادمة.',
   );
+  String get mcpManageServers => _t('Manage servers', 'إدارة الخوادم');
+  String get mcpNotes => _t('Notes for the assistant', 'ملاحظات للمساعد');
+  String get mcpNotesIntro => _t(
+    'What the assistant should know when it uses each server, like your '
+        'username or your main repository.',
+    'ما يجب أن يعرفه المساعد عند استخدام كل خادم، مثل اسم المستخدم أو '
+        'المستودع الرئيسي.',
+  );
+  String get mcpNotesHint => _t(
+    'e.g. My GitHub username is octocat. My main repo is hello-world.',
+    'مثال: اسم المستخدم على GitHub هو octocat. المستودع الرئيسي hello-world.',
+  );
+  String get mcpNotesNoServers =>
+      _t('Add an MCP server first.', 'أضف خادم MCP أولاً.');
+  String get mcpNotesSaved => _t(
+    'Saved. Notes are used from the next new conversation.',
+    'تم الحفظ. تُستخدم الملاحظات من المحادثة الجديدة القادمة.',
+  );
+  String get save => _t('Save', 'حفظ');
 
   // Message actions
   String get copy => _t('Copy', 'نسخ');

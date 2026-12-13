@@ -13,6 +13,14 @@ class _MemoryServers implements McpServersLocalDataSource {
 
   @override
   Future<void> save(List<McpServerConfig> servers) async => saved = servers;
+
+  Map<String, String> notes = {};
+
+  @override
+  Future<Map<String, String>> readNotes() async => notes;
+
+  @override
+  Future<void> saveNotes(Map<String, String> notes) async => this.notes = notes;
 }
 
 /// An MCP client that needs no server: connect() reports [serverTools] and
@@ -89,6 +97,44 @@ void main() {
     expect(clients, hasLength(1));
     expect(hub.servers.single.name, 'Fake server');
     expect(hub.skills.single.name, 'mcp-fake-server');
+  });
+
+  group('notes', () {
+    test('a note is saved and goes into its server\'s skill', () async {
+      await hub.setNote(url, '  My GitHub username is octocat.  ');
+
+      expect(hub.notes, {url: 'My GitHub username is octocat.'});
+      expect(storage.notes, {url: 'My GitHub username is octocat.'});
+      expect(
+        hub.skills.single.instructions,
+        contains('My GitHub username is octocat.'),
+      );
+    });
+
+    test('saved notes are read on load', () async {
+      storage.notes = {url: 'Saved note'};
+      final fresh = makeHub();
+      await fresh.load();
+
+      expect(fresh.notes, {url: 'Saved note'});
+      expect(fresh.skills.single.instructions, contains('Saved note'));
+    });
+
+    test('an empty note removes it', () async {
+      await hub.setNote(url, 'Something');
+      await hub.setNote(url, '   ');
+
+      expect(hub.notes, isEmpty);
+      expect(storage.notes, isEmpty);
+    });
+
+    test('removing a server removes its note', () async {
+      await hub.setNote(url, 'Something');
+      await hub.update([]);
+
+      expect(hub.notes, isEmpty);
+      expect(storage.notes, isEmpty);
+    });
   });
 
   test(
