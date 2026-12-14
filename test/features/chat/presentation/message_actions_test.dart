@@ -1,9 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/message_actions.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:personal_ai_assistant/features/speech/data/tts_data_source.dart';
+import 'package:personal_ai_assistant/features/speech/presentation/provider/speech_provider.dart';
+import 'package:provider/provider.dart';
+
+class _InstantTts implements TtsDataSource {
+  final spoken = <String>[];
+
+  @override
+  Future<Uint8List> synthesizeWav(
+    String text, {
+    void Function(int percent)? onProgress,
+  }) async {
+    spoken.add(text);
+    return Uint8List(4);
+  }
+}
 
 Widget _app(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
   locale: locale,
@@ -27,6 +45,69 @@ void main() {
   });
 
   group('MessageActions', () {
+    group('read aloud', () {
+      late _InstantTts tts;
+      late Completer<void> playback;
+
+      Widget withSpeech(Widget child) => ChangeNotifierProvider(
+        create: (_) => SpeechProvider(
+          tts: tts,
+          play: (_) => (playback = Completer<void>()).future,
+        ),
+        child: child,
+      );
+
+      setUp(() => tts = _InstantTts());
+
+      testWidgets('reads the plain text of an English reply, then stops', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(
+            withSpeech(
+              const MessageActions(text: 'It is **sunny**', isUser: false),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byTooltip('Read aloud'));
+        await tester.pump();
+        expect(tts.spoken, ['It is sunny']);
+        expect(find.byTooltip('Stop reading'), findsOneWidget);
+
+        playback.complete();
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Read aloud'), findsOneWidget);
+      });
+
+      testWidgets('is hidden for Arabic replies and user messages', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(
+            withSpeech(
+              const Column(
+                children: [
+                  MessageActions(text: 'الجو مشمس', isUser: false),
+                  MessageActions(text: 'Hello', isUser: true),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+      });
+
+      testWidgets('is hidden without a SpeechProvider', (tester) async {
+        await tester.pumpWidget(
+          _app(const MessageActions(text: 'Hello', isUser: false)),
+        );
+
+        expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
+      });
+    });
+
     testWidgets('copy puts the plain text of a reply on the clipboard', (
       tester,
     ) async {
