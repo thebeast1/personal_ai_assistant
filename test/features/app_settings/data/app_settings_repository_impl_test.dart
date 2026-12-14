@@ -9,6 +9,7 @@ import 'package:personal_ai_assistant/features/app_settings/data/repositories/ap
 import 'package:personal_ai_assistant/features/app_settings/domain/entities/app_settings.dart';
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_language.dart';
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_theme_mode.dart';
+import 'package:personal_ai_assistant/features/app_settings/domain/enums/speech_rate.dart';
 
 class _MockDataSource extends Mock implements AppSettingsLocalDataSource {}
 
@@ -19,6 +20,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(AppLanguage.en);
     registerFallbackValue(AppThemeMode.system);
+    registerFallbackValue(SpeechRate.normal);
   });
 
   setUp(() {
@@ -28,6 +30,7 @@ void main() {
     when(() => dataSource.deviceLanguage()).thenReturn(AppLanguage.en);
     when(() => dataSource.saveLanguage(any())).thenAnswer((_) async {});
     when(() => dataSource.saveThemeMode(any())).thenAnswer((_) async {});
+    when(() => dataSource.saveSpeechRate(any())).thenAnswer((_) async {});
     repository = AppSettingsRepositoryImpl(dataSource);
   });
 
@@ -60,6 +63,21 @@ void main() {
 
     expect(result, const Right<Failure, bool>(true));
     expect(repository.current.themeMode, AppThemeMode.light);
+    await emitted;
+  });
+
+  test('setSpeechRate saves, keeps the other settings and emits', () async {
+    const expected = AppSettings(
+      themeMode: AppThemeMode.dark,
+      speechRate: SpeechRate.fast,
+    );
+    final emitted = expectLater(repository.changes, emits(expected));
+
+    final result = await repository.setSpeechRate(SpeechRate.fast);
+
+    expect(result, const Right<Failure, bool>(true));
+    expect(repository.current, expected);
+    verify(() => dataSource.saveSpeechRate(SpeechRate.fast)).called(1);
     await emitted;
   });
 

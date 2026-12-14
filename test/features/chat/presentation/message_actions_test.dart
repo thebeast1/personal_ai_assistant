@@ -52,7 +52,8 @@ void main() {
       Widget withSpeech(Widget child) => ChangeNotifierProvider(
         create: (_) => SpeechProvider(
           tts: tts,
-          play: (_) => (playback = Completer<void>()).future,
+          playbackRate: () => 1.0,
+          play: (_, _) => (playback = Completer<void>()).future,
         ),
         child: child,
       );

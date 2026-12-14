@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 import 'package:personal_ai_assistant/core/services/injection.dart';
 import 'package:personal_ai_assistant/core/utils/app_constants.dart';
+import 'package:personal_ai_assistant/features/app_settings/domain/enums/speech_rate.dart';
 import 'package:personal_ai_assistant/features/app_settings/presentation/provider/app_settings_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/chat_widget.dart';
@@ -62,6 +63,7 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: const [
           if (AppConstants.useAgentSkills) _McpServersButton(),
           _ThinkingToggle(),
+          _SpeechRateButton(),
           _LanguageButton(),
           SizedBox(width: 8),
         ],
@@ -186,6 +188,37 @@ class _ThinkingToggle extends StatelessWidget {
       tooltip: enabled ? strings.thinkingOnTooltip : strings.thinkingOffTooltip,
       icon: const Icon(Icons.psychology_outlined),
       selectedIcon: const Icon(Icons.psychology_rounded),
+    );
+  }
+}
+
+/// Picks how fast replies are read aloud: slow, normal or fast. Saved, and
+/// used from the next message read.
+class _SpeechRateButton extends StatelessWidget {
+  const _SpeechRateButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    // Absent only in tests that build the screen without app settings.
+    final settings = context.watch<AppSettingsProvider?>();
+    if (settings == null) return const SizedBox.shrink();
+    final current = settings.speechRate;
+    return PopupMenuButton<SpeechRate>(
+      tooltip: strings.readingSpeed,
+      icon: const Icon(Icons.speed_rounded),
+      initialValue: current,
+      onSelected: settings.setSpeechRate,
+      itemBuilder: (_) => [
+        for (final rate in SpeechRate.values)
+          CheckedPopupMenuItem(
+            value: rate,
+            checked: rate == current,
+            child: Text(
+              '${strings.readingSpeedName(rate.name)} · ${rate.playbackRate}×',
+            ),
+          ),
+      ],
     );
   }
 }

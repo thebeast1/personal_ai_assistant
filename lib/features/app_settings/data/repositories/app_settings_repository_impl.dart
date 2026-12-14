@@ -7,10 +7,11 @@ import '../../../../core/network/error/failure.dart';
 import '../../domain/entities/app_settings.dart';
 import '../../domain/enums/app_language.dart';
 import '../../domain/enums/app_theme_mode.dart';
+import '../../domain/enums/speech_rate.dart';
 import '../../domain/repositories/app_settings_repository.dart';
 import '../data_sources/app_settings_local_data_source.dart';
 
-/// The one source of truth for the language and theme. Tools and the app
+/// The one source of truth for the language, theme and reading speed. Tools and the app
 /// bar button change it; `AppSettingsProvider` listens to [changes].
 @LazySingleton(as: AppSettingsRepository)
 class AppSettingsRepositoryImpl implements AppSettingsRepository {
@@ -41,6 +42,12 @@ class AppSettingsRepositoryImpl implements AppSettingsRepository {
   Future<Either<Failure, bool>> setThemeMode(AppThemeMode mode) => _update(
     (settings) => settings.copyWith(themeMode: mode),
     () => _dataSource.saveThemeMode(mode),
+  );
+
+  @override
+  Future<Either<Failure, bool>> setSpeechRate(SpeechRate rate) => _update(
+    (settings) => settings.copyWith(speechRate: rate),
+    () => _dataSource.saveSpeechRate(rate),
   );
 
   /// Writes run one at a time, each starting from the settings the previous

@@ -129,6 +129,12 @@ class AppStrings {
   String get share => _t('Share', 'مشاركة');
   String get readAloud => _t('Read aloud', 'قراءة بصوت عالٍ');
   String get stopReading => _t('Stop reading', 'إيقاف القراءة');
+  String get readingSpeed => _t('Reading speed', 'سرعة القراءة');
+  String readingSpeedName(String rate) => switch (rate) {
+    'slow' => _t('Slow', 'بطيئة'),
+    'fast' => _t('Fast', 'سريعة'),
+    _ => _t('Normal', 'عادية'),
+  };
   String preparingVoice(int? percent) => percent == null
       ? _t('Preparing voice…', 'جارٍ تجهيز الصوت…')
       : _t('Downloading voice… $percent%', 'جارٍ تنزيل الصوت… $percent%');

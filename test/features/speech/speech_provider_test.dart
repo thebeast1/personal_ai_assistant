@@ -26,17 +26,23 @@ class _FakeTts implements TtsDataSource {
 void main() {
   late _FakeTts tts;
   late List<Uint8List> played;
+  late List<double> rates;
+  var rate = 1.0;
   late Completer<void> playback;
   late SpeechProvider speech;
 
   setUp(() {
     tts = _FakeTts();
     played = [];
+    rates = [];
+    rate = 1.0;
     playback = Completer<void>();
     speech = SpeechProvider(
       tts: tts,
-      play: (wav) {
+      playbackRate: () => rate,
+      play: (wav, r) {
         played.add(wav);
+        rates.add(r);
         return playback.future;
       },
     );
@@ -80,6 +86,17 @@ void main() {
     await first;
     expect(played, isEmpty);
     expect(speech.statusOf('Two'), SpeechStatus.preparing);
+  });
+
+  test('plays at the speed set when the message starts', () async {
+    rate = 1.25;
+    final done = speech.toggle('Hello');
+    rate = 0.8; // a change during synthesis applies from the next message
+    tts.pending!.complete(Uint8List(4));
+    await pumpEventQueue();
+    expect(rates, [0.8]);
+    playback.complete();
+    await done;
   });
 
   test('a failure returns false and resets', () async {
