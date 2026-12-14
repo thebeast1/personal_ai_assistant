@@ -1,6 +1,6 @@
 ---
 name: prayer-times
-description: Today's Islamic prayer times / مواقيت الصلاة (Fajr, Dhuhr, Asr, Maghrib, Isha) where the user is or in a city they name, all of them or one prayer.
+description: Today's Islamic prayer times / مواقيت الصلاة (Fajr, Dhuhr, Asr, Maghrib, Isha) where the user is or in a city they name, all of them or one prayer. Only when the user asks about prayer; for "what time is it" / "كم الساعة" use current-time.
 ---
 
 # Prayer times
@@ -29,6 +29,8 @@ and a JSON string for `data`:
 - One prayer asked: give only that prayer's time and the city.
 - Otherwise list Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha, one per line.
 - If `next_prayer` is in the result, say which prayer comes next and in how long.
+- `local_time` is the time now at that place. Mention it only if the user asked
+  for the time, and only as returned: never write any other current time.
 - Reply in the user's language. In Arabic, name the prayers الفجر، الشروق،
   الظهر، العصر، المغرب، العشاء.
 - Use the times exactly as returned (24-hour); you may write them as 12-hour

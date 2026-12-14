@@ -1,6 +1,6 @@
 ---
 name: current-time
-description: Get the current local time, date, day of the week and time zone from the phone's clock.
+description: The time now, today's date and day of the week / كم الساعة، الوقت الآن، تاريخ اليوم، أي يوم. Use for any question about the current time, not prayer-times.
 ---
 
 # Current time
