@@ -152,13 +152,18 @@
         return h * 60 + m;
       }
 
-      // The time now at the place, so "next prayer" is right for another city.
-      function nowMinutesIn(timeZone) {
+      // The time now at the place as "HH:MM", so "next prayer" is right for
+      // another city.
+      function nowIn(timeZone) {
         const parts = new Intl.DateTimeFormat("en-GB", {
           timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
         }).formatToParts(new Date());
-        const get = (type) => Number(parts.find((p) => p.type === type).value);
-        return get("hour") * 60 + get("minute");
+        const get = (type) => parts.find((p) => p.type === type).value;
+        return `${get("hour")}:${get("minute")}`;
+      }
+
+      function nowMinutesIn(timeZone) {
+        return minutesOf(nowIn(timeZone));
       }
 
       function nextPrayer(timings, timeZone) {
@@ -258,6 +263,12 @@
             method: meta.method && meta.method.name,
             timings: prayer ? { [prayer]: timings[prayer] } : timings,
           };
+          // The real time now, so the model never has to make one up.
+          try {
+            payload.local_time = nowIn(meta.timezone);
+          } catch (_) {
+            // Unknown time zone: leave it out rather than guess.
+          }
           if (!prayer) payload.next_prayer = nextPrayer(timings, meta.timezone);
           return JSON.stringify({ result: JSON.stringify(payload) });
         } catch (e) {
