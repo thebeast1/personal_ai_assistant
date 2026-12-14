@@ -96,8 +96,15 @@ speech models that run on the device too.
 - **Clear conversation** with a **confirmation dialog**; starts a fresh model session.
 - Input is locked while a reply is being generated.
 
+### ⚙️ Settings drawer
+- The **menu button** in the app bar opens a side drawer with the settings: **thinking mode**,
+  **reading speed**, **language**, **theme** (light, dark or follow the phone) and, with agent
+  skills on, the **MCP servers** and the **notes**
+  for the assistant. It slides in from the right in Arabic.
+- The app bar keeps only the menu button, the title and **Clear conversation**.
+
 ### 🧠 Thinking mode
-- A **brain button** in the app bar turns thinking on or off. When it's on, Khadeja reasons
+- A **Thinking mode switch** in the settings drawer turns thinking on or off. When it's on, Khadeja reasons
   step by step before she answers: slower, but more careful on maths, logic and multi-step
   questions. It's **off by default** and can't be switched while a reply is being written.
 - The reasoning appears in a **"Thoughts" panel above the reply**, with an arrow to fold or
@@ -130,14 +137,14 @@ Each model downloads the first time it's used, with a progress ring on its butto
 - **Read aloud**: a speaker button under each of Khadeja's **English** replies reads it with the
   **Inflect-Nano-v2** voice (~50 MB). Tap again to stop; starting another message stops the first.
   Markdown symbols aren't read. Arabic replies have no button: the voice speaks English only.
-- **Reading speed**: the speed button in the app bar picks **slow (0.8×)**, **normal (1×)** or
+- **Reading speed**: the settings drawer picks **slow (0.8×)**, **normal (1×)** or
   **fast (1.25×)**. It's saved, and applies from the next message read.
 - **Voice to text**: a recorded clip has a **Convert to text** button. **Whisper Tiny** (int8,
   ~41 MB) writes what was said into the message field, in the app's language (Arabic or English),
   so you can edit it before sending. Clips longer than 30 s are transcribed 30 s at a time.
 
 ### 🌍 English & Arabic
-- **Language switch** in the app bar; the choice is **saved** and restored on next launch
+- **Language choice** (English / العربية) in the settings drawer; it's **saved** and restored on next launch
   (defaults to the device language).
 - **Full right-to-left layout** in Arabic — bubbles, tails, shimmer direction and icons mirror.
 - **Per-message text direction** — an Arabic message reads RTL even in the English UI, and
@@ -167,7 +174,7 @@ Each model downloads the first time it's used, with a progress ring on its butto
 - **`get_current_time`**: the time, date and day of the week from the phone's clock, in its
   time zone. Works offline.
 - **`change_language`**: switches the app to English or Arabic ("switch to Arabic"), the same
-  as the app bar button.
+  as the choice in the settings drawer.
 - **`change_theme`**: light, dark, or follow the phone ("dark mode please"). The language and
   theme are saved and kept after a restart.
 - Errors (no internet, unknown city) come back to Gemma, which explains them in the chat.
@@ -401,7 +408,7 @@ flutter drive -d <device-id> \
 - [x] Read replies aloud on the device, with a saved reading speed
 - [x] Turn a voice recording into text on the device
 - [x] Thinking mode with a foldable reasoning panel
-- [x] Dark theme (follows the system setting, or ask Khadeja for light or dark)
+- [x] Dark theme (follows the system setting, or pick light or dark in the settings drawer or by asking Khadeja)
 - [x] Function calling (tools): weather by city and for your location
 - [x] Ask for your city when the location isn't available
 - [x] Tools for the time, the app's language and light/dark mode
