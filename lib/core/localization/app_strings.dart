@@ -116,6 +116,15 @@ class AppStrings {
   String get copy => _t('Copy', 'نسخ');
   String get copied => _t('Copied', 'تم النسخ');
   String get share => _t('Share', 'مشاركة');
+  String get readAloud => _t('Read aloud', 'قراءة بصوت عالٍ');
+  String get stopReading => _t('Stop reading', 'إيقاف القراءة');
+  String preparingVoice(int? percent) => percent == null
+      ? _t('Preparing voice…', 'جارٍ تجهيز الصوت…')
+      : _t('Downloading voice… $percent%', 'جارٍ تنزيل الصوت… $percent%');
+  String get readAloudFailed => _t(
+    "Couldn't read this message aloud.",
+    'تعذّرت قراءة الرسالة بصوت عالٍ.',
+  );
 
   String get clear => _t('Clear', 'مسح');
 

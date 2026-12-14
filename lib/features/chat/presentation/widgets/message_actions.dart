@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 import 'package:personal_ai_assistant/core/utils/app_util.dart';
+import 'package:personal_ai_assistant/core/utils/text_direction_detector.dart';
+import 'package:personal_ai_assistant/features/speech/presentation/provider/speech_provider.dart';
+import 'package:provider/provider.dart';
 
 typedef ShareCallback = Future<void> Function(String text, Rect? origin);
 
-/// Copy and Share buttons under a message. Khadeja's replies are copied and
-/// shared without markdown symbols; the user's own text is kept as typed.
+/// Copy, Share and (for Khadeja's English replies) Read aloud buttons under a
+/// message. Khadeja's replies are copied, shared and read without markdown
+/// symbols; the user's own text is kept as typed.
 class MessageActions extends StatefulWidget {
   const MessageActions({
     super.key,
@@ -61,6 +65,20 @@ class _MessageActionsState extends State<MessageActions> {
     return share(_content, origin);
   }
 
+  /// Only Khadeja's replies are read, and only English ones: the on-device
+  /// voice (Inflect) speaks English only. Hidden without a [SpeechProvider].
+  bool get _canRead =>
+      !widget.isUser && detectTextDirection(_content) != TextDirection.rtl;
+
+  Future<void> _toggleReading(SpeechProvider speech) async {
+    final failed = AppStrings.of(context).readAloudFailed;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (await speech.toggle(_content)) return;
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(failed)));
+  }
+
   @override
   void dispose() {
     _resetTimer?.cancel();
@@ -73,6 +91,8 @@ class _MessageActionsState extends State<MessageActions> {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
     const iconSize = 16.0;
     const constraints = BoxConstraints.tightFor(width: 32, height: 32);
+    final speech = _canRead ? context.watch<SpeechProvider?>() : null;
+    final readStatus = speech?.statusOf(_content) ?? SpeechStatus.idle;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -103,6 +123,36 @@ class _MessageActionsState extends State<MessageActions> {
             icon: const Icon(Icons.share_rounded),
           ),
         ),
+        if (speech != null)
+          IconButton(
+            onPressed: () => _toggleReading(speech),
+            tooltip: switch (readStatus) {
+              SpeechStatus.idle => strings.readAloud,
+              SpeechStatus.preparing => strings.preparingVoice(
+                speech.downloadProgress,
+              ),
+              SpeechStatus.playing => strings.stopReading,
+            },
+            constraints: constraints,
+            padding: EdgeInsets.zero,
+            iconSize: iconSize,
+            color: color,
+            icon: switch (readStatus) {
+              SpeechStatus.idle => const Icon(Icons.volume_up_rounded),
+              SpeechStatus.preparing => SizedBox.square(
+                dimension: iconSize - 2,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: color,
+                  value: switch (speech.downloadProgress) {
+                    final percent? => percent / 100,
+                    null => null,
+                  },
+                ),
+              ),
+              SpeechStatus.playing => const Icon(Icons.stop_rounded),
+            },
+          ),
       ],
     );
   }
