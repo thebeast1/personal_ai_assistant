@@ -49,6 +49,7 @@ import '../../features/location/tool/get_current_location_tool.dart' as _i316;
 import '../../features/mcp/data/data_sources/mcp_servers_local_data_source.dart'
     as _i864;
 import '../../features/mcp/data/mcp_hub.dart' as _i41;
+import '../../features/speech/data/stt_data_source.dart' as _i587;
 import '../../features/speech/data/tts_data_source.dart' as _i1005;
 import '../../features/time/domain/use_cases/get_current_time_use_case.dart'
     as _i248;
@@ -103,6 +104,7 @@ extension GetItInjectableX on _i174.GetIt {
         getCurrentTimeUseCase: gh<_i248.GetCurrentTimeUseCase>(),
       ),
     );
+    gh.lazySingleton<_i587.SttDataSource>(() => _i587.SttDataSourceImpl());
     gh.factory<_i332.LocationRepository>(
       () => _i115.LocationRepositoryImpl(
         locationDataSource: gh<_i396.LocationDataSource>(),

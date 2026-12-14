@@ -46,6 +46,17 @@ class AppStrings {
   String get recording => _t('Recording…', 'جارٍ التسجيل…');
   String get voiceMessage => _t('Voice message', 'رسالة صوتية');
   String get deleteRecording => _t('Delete recording', 'حذف التسجيل');
+  String get transcribeRecording => _t('Convert to text', 'تحويل إلى نص');
+  String transcribing(int? percent) => percent == null
+      ? _t('Converting to text…', 'جارٍ التحويل إلى نص…')
+      : _t(
+          'Downloading speech model… $percent%',
+          'جارٍ تنزيل نموذج الكلام… $percent%',
+        );
+  String get transcribeFailed => _t(
+    "Couldn't convert the recording to text.",
+    'تعذّر تحويل التسجيل إلى نص.',
+  );
 
   // Thinking mode
   String get thinkingOnTooltip =>
