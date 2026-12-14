@@ -53,7 +53,9 @@ LiteRT-LM engine. After the download, chatting works **fully offline**. She can 
 or ask her to switch the app's language or to dark mode.
 
 You can talk to her in **English or Arabic**, by text, with a **photo**, or with a
-**voice message**, and she answers with streamed, markdown-formatted replies.
+**voice message**, and she answers with streamed, markdown-formatted replies. She can also
+**read her English replies aloud** and **turn a voice recording into text**, both with small
+speech models that run on the device too.
 
 ## Screenshots
 
@@ -94,8 +96,15 @@ You can talk to her in **English or Arabic**, by text, with a **photo**, or with
 - **Clear conversation** with a **confirmation dialog**; starts a fresh model session.
 - Input is locked while a reply is being generated.
 
+### ⚙️ Settings drawer
+- The **menu button** in the app bar opens a side drawer with the settings: **thinking mode**,
+  **reading speed**, **language**, **theme** (light, dark or follow the phone) and, with agent
+  skills on, the **MCP servers** and the **notes**
+  for the assistant. It slides in from the right in Arabic.
+- The app bar keeps only the menu button, the title and **Clear conversation**.
+
 ### 🧠 Thinking mode
-- A **brain button** in the app bar turns thinking on or off. When it's on, Khadeja reasons
+- A **Thinking mode switch** in the settings drawer turns thinking on or off. When it's on, Khadeja reasons
   step by step before she answers: slower, but more careful on maths, logic and multi-step
   questions. It's **off by default** and can't be switched while a reply is being written.
 - The reasoning appears in a **"Thoughts" panel above the reply**, with an arrow to fold or
@@ -121,8 +130,21 @@ You can talk to her in **English or Arabic**, by text, with a **photo**, or with
   actual audio** and its duration.
 - Images and audio are sent to Gemma 4's multimodal encoders together with (or without) text.
 
+### 🔊 Read aloud & 📝 voice to text
+Both run on the device with [`flutter_edge_ai_speech`](https://pub.dev/packages/flutter_edge_ai_speech).
+Each model downloads the first time it's used, with a progress ring on its button.
+
+- **Read aloud**: a speaker button under each of Khadeja's **English** replies reads it with the
+  **Inflect-Nano-v2** voice (~50 MB). Tap again to stop; starting another message stops the first.
+  Markdown symbols aren't read. Arabic replies have no button: the voice speaks English only.
+- **Reading speed**: the settings drawer picks **slow (0.8×)**, **normal (1×)** or
+  **fast (1.25×)**. It's saved, and applies from the next message read.
+- **Voice to text**: a recorded clip has a **Convert to text** button. **Whisper Tiny** (int8,
+  ~41 MB) writes what was said into the message field, in the app's language (Arabic or English),
+  so you can edit it before sending. Clips longer than 30 s are transcribed 30 s at a time.
+
 ### 🌍 English & Arabic
-- **Language switch** in the app bar; the choice is **saved** and restored on next launch
+- **Language choice** (English / العربية) in the settings drawer; it's **saved** and restored on next launch
   (defaults to the device language).
 - **Full right-to-left layout** in Arabic — bubbles, tails, shimmer direction and icons mirror.
 - **Per-message text direction** — an Arabic message reads RTL even in the English UI, and
@@ -152,7 +174,7 @@ You can talk to her in **English or Arabic**, by text, with a **photo**, or with
 - **`get_current_time`**: the time, date and day of the week from the phone's clock, in its
   time zone. Works offline.
 - **`change_language`**: switches the app to English or Arabic ("switch to Arabic"), the same
-  as the app bar button.
+  as the choice in the settings drawer.
 - **`change_theme`**: light, dark, or follow the phone ("dark mode please"). The language and
   theme are saved and kept after a restart.
 - Errors (no internet, unknown city) come back to Gemma, which explains them in the chat.
@@ -212,7 +234,7 @@ lib/
 │   ├── use_cases/use_cases.dart      # UseCase<T, Params> → Either<Failure, T>
 │   └── utils/                        # Constants + system prompt, text direction, WAV info
 └── features/
-    ├── app_settings/                 # Language + theme, saved; change_language, change_theme
+    ├── app_settings/                 # Language, theme, reading speed, saved; change_language, change_theme
     │   ├── data/                     # shared_preferences data source, repository
     │   ├── domain/                   # AppSettings, enums, repository, use cases
     │   ├── presentation/provider/    # AppSettingsProvider (feeds MaterialApp)
@@ -223,6 +245,9 @@ lib/
     │   └── presentation/             # Screen, providers, bubbles, input bar, tool cards
     ├── time/                         # get_current_time: use case + tool, no data layer
     ├── location/                     # Current lat/lng + place name (geolocator, geocoding)
+    ├── speech/                       # On-device voice: read aloud (TTS) + voice to text (STT)
+    │   ├── data/                     # Inflect TTS and Whisper STT data sources, PCM → WAV
+    │   └── presentation/provider/    # SpeechProvider: one message read aloud at a time
     └── weather/                      # One tool feature: get_weather + get_local_weather
         ├── data/                     # Open-Meteo data source, models, repository
         ├── domain/                   # Params, repository, GetCurrentWeatherUseCase
@@ -252,6 +277,8 @@ The full design is in [`docs/ai-tools-architecture-design/architecture-design.md
 |---|---|
 | On-device inference | [`flutter_edge_ai`](https://pub.dev/packages/flutter_edge_ai), [`flutter_edge_ai_litertlm`](https://pub.dev/packages/flutter_edge_ai_litertlm) |
 | Model | [`litert-community/gemma-4-E2B-it-litert-lm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) |
+| On-device speech | [`flutter_edge_ai_speech`](https://pub.dev/packages/flutter_edge_ai_speech): Inflect-Nano-v2 (read aloud), Whisper Tiny int8 (voice to text) |
+| Audio playback | [`audioplayers`](https://pub.dev/packages/audioplayers) |
 | UI | [`material_ui`](https://pub.dev/packages/material_ui), [`flutter_markdown_plus`](https://pub.dev/packages/flutter_markdown_plus) |
 | State | [`provider`](https://pub.dev/packages/provider) |
 | DI | [`get_it`](https://pub.dev/packages/get_it), [`injectable`](https://pub.dev/packages/injectable) |
@@ -323,6 +350,9 @@ Already configured in this repo — listed here for reference.
 | System prompt | `AppConstants.systemInstruction` |
 | Context window / reply length | `maxTokens` / `maxOutputTokens` in `ChatDataSource` |
 | Thinking budget | `LiteRtLmEngine(thinkingTokenBudget:)` in `main.dart` |
+| Read-aloud voice | `TtsDataSourceImpl._load()` (`LiteRtSpeechModels.inflectNanoV2.bundle`) |
+| Voice-to-text model | `SttDataSourceImpl._load()` (`LiteRtSpeechModels.whisperTiny.i8`; `whisperBase.i8` reads Arabic better, ~77 MB) |
+| Reading speeds | `SpeechRate` in `lib/features/app_settings/domain/enums/speech_rate.dart` |
 | UI text (EN/AR) | `lib/core/localization/app_strings.dart` |
 | App icon | `assets/icon/` → `dart run flutter_launcher_icons` |
 | Splash screen | `assets/splash/` → `dart run flutter_native_splash:create` |
@@ -357,6 +387,11 @@ flutter drive -d <device-id> \
 - **arm64 only** — LiteRT-LM ships arm64 binaries; x86 Android emulators can't run the model.
 - **Context fills up** in long chats (4096 tokens, images ≈ 140 tokens each). When it's full the
   message is rejected; clear the conversation to start a new session.
+- **Read aloud is English only**: Inflect has one English voice, and no other on-device voice in
+  the package speaks Arabic yet. Its voice and pitch can't be changed, only the speed.
+- **Voice to text writes in the app's language**: Whisper is told the language rather than
+  detecting it, so English speech with the app in Arabic comes back translated into Arabic.
+  Whisper Tiny's Arabic is often inaccurate.
 - **Voice messages can't be played back** in the app yet — the bubble shows the waveform and
   duration only.
 - The model has **no web access**: only its tools (weather for now) go online, so it can't
@@ -370,8 +405,10 @@ flutter drive -d <device-id> \
 - [ ] Save conversations between launches
 - [ ] Stop-generation button
 - [ ] Save the thinking-mode setting between launches
+- [x] Read replies aloud on the device, with a saved reading speed
+- [x] Turn a voice recording into text on the device
 - [x] Thinking mode with a foldable reasoning panel
-- [x] Dark theme (follows the system setting, or ask Khadeja for light or dark)
+- [x] Dark theme (follows the system setting, or pick light or dark in the settings drawer or by asking Khadeja)
 - [x] Function calling (tools): weather by city and for your location
 - [x] Ask for your city when the location isn't available
 - [x] Tools for the time, the app's language and light/dark mode

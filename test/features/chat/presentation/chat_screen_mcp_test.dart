@@ -62,8 +62,9 @@ void main() {
     );
   }
 
+  /// Opens the settings drawer and taps an MCP item in it.
   Future<void> openMcpMenu(WidgetTester tester, String item) async {
-    await tester.tap(find.byIcon(Icons.hub_outlined));
+    await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(item));
     await tester.pump();
@@ -73,7 +74,7 @@ void main() {
   Future<void> tapMcpButton(WidgetTester tester) =>
       openMcpMenu(tester, 'Manage servers');
 
-  testWidgets('the MCP button opens the server manager', (tester) async {
+  testWidgets('the drawer opens the MCP server manager', (tester) async {
     await pumpChatScreen(tester);
     await tapMcpButton(tester);
 

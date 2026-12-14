@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/services/injection.dart';
+import 'package:personal_ai_assistant/features/app_settings/domain/repositories/app_settings_repository.dart';
 import 'package:personal_ai_assistant/features/speech/data/tts_data_source.dart';
 
 enum SpeechStatus { idle, preparing, playing }
@@ -12,18 +13,27 @@ enum SpeechStatus { idle, preparing, playing }
 /// Reads one message aloud at a time. Starting another message, or tapping
 /// the same one again, stops the current one.
 class SpeechProvider extends ChangeNotifier {
-  /// The voice and player come from [sl] and audioplayers in the app. Tests
-  /// pass fakes.
-  SpeechProvider({TtsDataSource? tts, Future<void> Function(Uint8List)? play})
-    : _tts = tts ?? sl<TtsDataSource>(),
-      _play = play {
+  /// The voice, the speed setting and the player come from [sl] and
+  /// audioplayers in the app. Tests pass fakes.
+  SpeechProvider({
+    TtsDataSource? tts,
+    double Function()? playbackRate,
+    Future<void> Function(Uint8List wav, double rate)? play,
+  }) : _tts = tts ?? sl<TtsDataSource>(),
+       _playbackRate =
+           playbackRate ??
+           (() => sl<AppSettingsRepository>().current.speechRate.playbackRate),
+       _play = play {
     if (play == null) {
       _completeSub = _player.onPlayerComplete.listen((_) => _reset());
     }
   }
 
   final TtsDataSource _tts;
-  final Future<void> Function(Uint8List wav)? _play;
+
+  /// Read when each message starts, so a new setting applies to the next one.
+  final double Function() _playbackRate;
+  final Future<void> Function(Uint8List wav, double rate)? _play;
   late final AudioPlayer _player = AudioPlayer();
   StreamSubscription<void>? _completeSub;
   bool _disposed = false;
@@ -75,12 +85,16 @@ class SpeechProvider extends ChangeNotifier {
       _downloadProgress = null;
       _status = SpeechStatus.playing;
       _notify();
+      final rate = _playbackRate();
       final play = _play;
       if (play != null) {
-        await play(wav);
+        await play(wav, rate);
         if (request == _request) _reset();
       } else {
         await _player.play(BytesSource(wav, mimeType: 'audio/wav'));
+        // After play: some platforms start playback when the rate is set on
+        // a player that hasn't started yet.
+        await _player.setPlaybackRate(rate);
       }
       return true;
     } catch (e, s) {

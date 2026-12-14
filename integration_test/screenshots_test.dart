@@ -18,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:personal_ai_assistant/core/localization/app_strings.dart';
+import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_language.dart';
 import 'package:personal_ai_assistant/features/app_settings/presentation/provider/app_settings_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/chat_screen.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_composer_provider.dart';
@@ -76,12 +76,15 @@ void main() {
     await tester.pump();
     BuildContext screen() => tester.element(find.byType(ChatScreen));
     final chat = screen().read<ChatProvider>();
-    await waitUntil(tester, () => !chat.isInitializing,
-        timeout: const Duration(minutes: 45));
+    await waitUntil(
+      tester,
+      () => !chat.isInitializing,
+      timeout: const Duration(minutes: 45),
+    );
     await tester.pump(const Duration(seconds: 1));
 
     if (Localizations.localeOf(screen()).languageCode == 'ar') {
-      await tester.tap(find.byTooltip('التبديل إلى الإنجليزية'));
+      await screen().read<AppSettingsProvider>().setLanguage(AppLanguage.en);
       await tester.pump(const Duration(seconds: 1));
     }
     if (chat.chatList.isNotEmpty) {
@@ -127,7 +130,7 @@ void main() {
       ..textController.clear();
 
     // 6. Arabic: right-to-left UI and an Arabic reply.
-    await tester.tap(find.byTooltip(AppStrings.of(screen()).switchLanguageTooltip));
+    await screen().read<AppSettingsProvider>().setLanguage(AppLanguage.ar);
     await tester.pump(const Duration(seconds: 1));
     await shot(tester, '07_arabic_empty');
     await tester.tap(find.text('ماذا يمكنك أن تفعل؟'));
@@ -137,7 +140,7 @@ void main() {
 
     // Leave the app in English with an empty chat.
     await chat.clear();
-    await tester.tap(find.byTooltip(AppStrings.of(screen()).switchLanguageTooltip));
+    await screen().read<AppSettingsProvider>().setLanguage(AppLanguage.en);
     await tester.pump(const Duration(seconds: 1));
   }, timeout: const Timeout(Duration(minutes: 75)));
 }
