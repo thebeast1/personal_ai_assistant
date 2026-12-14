@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/app_settings.dart';
 import '../../domain/enums/app_language.dart';
 import '../../domain/enums/app_theme_mode.dart';
+import '../../domain/enums/speech_rate.dart';
 
 abstract class AppSettingsLocalDataSource {
   AppSettings read();
@@ -17,6 +18,8 @@ abstract class AppSettingsLocalDataSource {
   Future<void> saveLanguage(AppLanguage language);
 
   Future<void> saveThemeMode(AppThemeMode mode);
+
+  Future<void> saveSpeechRate(SpeechRate rate);
 }
 
 @LazySingleton(as: AppSettingsLocalDataSource)
@@ -30,6 +33,7 @@ class AppSettingsLocalDataSourceImpl implements AppSettingsLocalDataSource {
   /// The key the old language setting used, so a saved language carries over.
   static const languageKey = 'app_language';
   static const themeModeKey = 'theme_mode';
+  static const speechRateKey = 'speech_rate';
 
   final SharedPreferencesWithCache _prefs;
   final List<Locale> Function() _deviceLocales;
@@ -40,6 +44,8 @@ class AppSettingsLocalDataSourceImpl implements AppSettingsLocalDataSource {
     themeMode:
         AppThemeMode.parse(_prefs.getString(themeModeKey)) ??
         AppThemeMode.system,
+    speechRate:
+        SpeechRate.parse(_prefs.getString(speechRateKey)) ?? SpeechRate.normal,
   );
 
   @override
@@ -58,4 +64,8 @@ class AppSettingsLocalDataSourceImpl implements AppSettingsLocalDataSource {
   @override
   Future<void> saveThemeMode(AppThemeMode mode) =>
       _prefs.setString(themeModeKey, mode.name);
+
+  @override
+  Future<void> saveSpeechRate(SpeechRate rate) =>
+      _prefs.setString(speechRateKey, rate.name);
 }

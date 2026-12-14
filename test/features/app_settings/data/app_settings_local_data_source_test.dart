@@ -6,6 +6,7 @@ import 'package:personal_ai_assistant/features/app_settings/data/data_sources/ap
 import 'package:personal_ai_assistant/features/app_settings/domain/entities/app_settings.dart';
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_language.dart';
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_theme_mode.dart';
+import 'package:personal_ai_assistant/features/app_settings/domain/enums/speech_rate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockPrefs extends Mock implements SharedPreferencesWithCache {}
@@ -40,6 +41,21 @@ void main() {
   test('unknown saved values are treated as unset', () {
     saved(language: 'fr', theme: 'blue');
     expect(dataSource.read(), const AppSettings());
+  });
+
+  test('reads a saved reading speed; unknown or none is normal', () {
+    saved();
+    when(() => prefs.getString('speech_rate')).thenReturn('fast');
+    expect(dataSource.read().speechRate, SpeechRate.fast);
+
+    when(() => prefs.getString('speech_rate')).thenReturn('warp');
+    expect(dataSource.read().speechRate, SpeechRate.normal);
+  });
+
+  test('saves the reading speed by name', () async {
+    when(() => prefs.setString(any(), any())).thenAnswer((_) async {});
+    await dataSource.saveSpeechRate(SpeechRate.slow);
+    verify(() => prefs.setString('speech_rate', 'slow')).called(1);
   });
 
   test('saves the language code and the theme name', () async {

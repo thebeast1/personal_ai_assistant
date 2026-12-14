@@ -23,6 +23,8 @@ import '../../features/app_settings/domain/repositories/app_settings_repository.
     as _i709;
 import '../../features/app_settings/domain/use_cases/change_language_use_case.dart'
     as _i880;
+import '../../features/app_settings/domain/use_cases/change_speech_rate_use_case.dart'
+    as _i776;
 import '../../features/app_settings/domain/use_cases/change_theme_mode_use_case.dart'
     as _i142;
 import '../../features/app_settings/tool/change_language_tool.dart' as _i118;
@@ -156,6 +158,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i880.ChangeLanguageUseCase>(
       () => _i880.ChangeLanguageUseCase(
+        appSettingsRepository: gh<_i709.AppSettingsRepository>(),
+      ),
+    );
+    gh.factory<_i776.ChangeSpeechRateUseCase>(
+      () => _i776.ChangeSpeechRateUseCase(
         appSettingsRepository: gh<_i709.AppSettingsRepository>(),
       ),
     );
