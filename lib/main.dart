@@ -18,6 +18,8 @@ Future<void> main() async {
     inferenceEngines: [LiteRtLmEngine(thinkingTokenBudget: 512)],
     // On-device voice that reads Khadeja's replies aloud (Inflect, English).
     ttsBackends: const [LiteRtTtsBackend()],
+    // On-device speech-to-text for voice recordings (Whisper, ar/en).
+    sttBackends: const [LiteRtSttBackend()],
   );
   await configureInjection();
 

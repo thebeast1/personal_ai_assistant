@@ -6,11 +6,15 @@ import 'dart:typed_data';
 import 'package:flutter_edge_ai/engine.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:personal_ai_assistant/core/services/injection.dart';
+import 'package:personal_ai_assistant/features/speech/data/stt_data_source.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 
 class ChatComposerProvider extends ChangeNotifier {
-  ChatComposerProvider() {
+  /// Speech-to-text comes from [sl] in the app (looked up on first use).
+  /// Tests pass a fake.
+  ChatComposerProvider({this._stt}) {
     textController.addListener(() {
       notifyListeners();
     });
@@ -33,6 +37,16 @@ class ChatComposerProvider extends ChangeNotifier {
 
   Uint8List? get audioBytes => _audioBytes;
   Uint8List? _audioBytes;
+
+  final SttDataSource? _stt;
+
+  /// True while the recording is being turned into text.
+  bool get isTranscribing => _isTranscribing;
+  bool _isTranscribing = false;
+
+  /// Model download progress (0–100) while the first use downloads it.
+  int? get transcribeProgress => _transcribeProgress;
+  int? _transcribeProgress;
 
   Duration duration = Duration.zero;
   Timer? timer;
@@ -117,6 +131,47 @@ class ChatComposerProvider extends ChangeNotifier {
   void clearAudio() {
     _audioBytes = null;
     notifyListeners();
+  }
+
+  /// Replaces the recording with its words, added to the end of the text
+  /// field, in [language] (`'ar'` or `'en'`). Returns false when it could not
+  /// be transcribed; the recording is then kept.
+  Future<bool> transcribeAudio({required String language}) async {
+    final audio = _audioBytes;
+    if (audio == null || _isTranscribing) return true;
+    _isTranscribing = true;
+    _transcribeProgress = null;
+    notifyListeners();
+    try {
+      final text = await (_stt ?? sl<SttDataSource>()).transcribeWav(
+        audio,
+        language: language,
+        onProgress: (percent) {
+          _transcribeProgress = percent;
+          notifyListeners();
+        },
+      );
+      if (_disposed) return true;
+      // The user may have deleted or replaced the clip meanwhile.
+      if (!identical(_audioBytes, audio)) return true;
+      final current = textController.text.trimRight();
+      final words = text.trim();
+      if (words.isNotEmpty) {
+        textController.text = current.isEmpty ? words : '$current $words';
+        textController.selection = TextSelection.collapsed(
+          offset: textController.text.length,
+        );
+      }
+      _audioBytes = null;
+      return true;
+    } catch (e, s) {
+      log('Speech-to-text failed', error: e, stackTrace: s);
+      return false;
+    } finally {
+      _isTranscribing = false;
+      _transcribeProgress = null;
+      notifyListeners();
+    }
   }
 
   Message? takeMessage() {
