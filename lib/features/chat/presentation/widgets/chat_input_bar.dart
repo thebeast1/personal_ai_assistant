@@ -42,6 +42,21 @@ class _ChatInputBarContent extends StatelessWidget {
     return status.isGranted;
   }
 
+  /// Turns the recorded clip into text in the app's language (Arabic or
+  /// English), so the user can check and edit it before sending.
+  Future<void> _transcribe(
+    BuildContext context,
+    ChatComposerProvider composer,
+  ) async {
+    final language = Localizations.localeOf(context).languageCode;
+    final failed = AppStrings.of(context).transcribeFailed;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (await composer.transcribeAudio(language: language)) return;
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(failed)));
+  }
+
   Future<void> _pickImages(BuildContext context) async {
     final source = await ImagePickerSheet.pick(context);
     if (source == null) return;
@@ -79,7 +94,9 @@ class _ChatInputBarContent extends StatelessWidget {
     return Consumer2<ChatComposerProvider, ChatProvider>(
       builder: (_, composerProvider, chatProvider, _) {
         final enabled =
-            composerProvider.canSend && !chatProvider.isGeneratingRespond;
+            composerProvider.canSend &&
+            !chatProvider.isGeneratingRespond &&
+            !composerProvider.isTranscribing;
         return SafeArea(
           top: false,
           child: Padding(
@@ -98,6 +115,11 @@ class _ChatInputBarContent extends StatelessWidget {
                   maxDuration: ChatComposerProvider.maximumDurationRecording,
                   hasAudio: composerProvider.audioBytes != null,
                   onDelete: composerProvider.clearAudio,
+                  isTranscribing: composerProvider.isTranscribing,
+                  transcribeProgress: composerProvider.transcribeProgress,
+                  onTranscribe: chatProvider.isGeneratingRespond
+                      ? null
+                      : () => _transcribe(context, composerProvider),
                 ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,

@@ -11,6 +11,8 @@ class WavInfo {
     this._dataSize,
     this._bitsPerSample,
     this._blockAlign,
+    this.sampleRate,
+    this.channels,
   );
 
   final Duration duration;
@@ -20,6 +22,17 @@ class WavInfo {
   final int _bitsPerSample;
   final int _blockAlign;
 
+  /// Samples per second, and channels (1 for mono).
+  final int sampleRate;
+  final int channels;
+
+  /// Bits per sample (16 for what `record` writes).
+  int get bitsPerSample => _bitsPerSample;
+
+  /// The samples alone, without the header (a view, not a copy).
+  Uint8List get pcm =>
+      Uint8List.sublistView(_bytes, _dataOffset, _dataOffset + _dataSize);
+
   static WavInfo? parse(Uint8List? bytes) {
     if (bytes == null || bytes.length < 44) return null;
     final view = ByteData.sublistView(bytes);
@@ -27,12 +40,15 @@ class WavInfo {
     if (tag(0) != 'RIFF' || tag(8) != 'WAVE') return null;
 
     int? byteRate, bitsPerSample, blockAlign, dataOffset, dataSize;
+    int? sampleRate, channels;
     var offset = 12;
     while (offset + 8 <= bytes.length) {
       final id = tag(offset);
       final size = view.getUint32(offset + 4, Endian.little);
       final body = offset + 8;
       if (id == 'fmt ' && body + 16 <= bytes.length) {
+        channels = view.getUint16(body + 2, Endian.little);
+        sampleRate = view.getUint32(body + 4, Endian.little);
         byteRate = view.getUint32(body + 8, Endian.little);
         blockAlign = view.getUint16(body + 12, Endian.little);
         bitsPerSample = view.getUint16(body + 14, Endian.little);
@@ -54,6 +70,8 @@ class WavInfo {
       dataSize,
       bitsPerSample ?? 16,
       math.max(blockAlign ?? 2, 1),
+      sampleRate ?? 0,
+      channels ?? 1,
     );
   }
 

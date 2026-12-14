@@ -5,7 +5,8 @@ import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 /// - while recording: a pulsing red dot, the elapsed time against the limit
 ///   and a progress bar that fills up to the limit;
 /// - after recording ([hasAudio]): the recorded clip's length and a delete
-///   button.
+///   button, and a button that turns it into text ([onTranscribe]) with a
+///   spinner while that runs ([isTranscribing]).
 /// Takes no space (and animates in/out) when neither applies.
 class RecordingPreview extends StatelessWidget {
   const RecordingPreview({
@@ -15,6 +16,9 @@ class RecordingPreview extends StatelessWidget {
     required this.maxDuration,
     this.hasAudio = false,
     this.onDelete,
+    this.onTranscribe,
+    this.isTranscribing = false,
+    this.transcribeProgress,
   });
 
   final bool isRecording;
@@ -22,6 +26,9 @@ class RecordingPreview extends StatelessWidget {
   final Duration maxDuration;
   final bool hasAudio;
   final VoidCallback? onDelete;
+  final VoidCallback? onTranscribe;
+  final bool isTranscribing;
+  final int? transcribeProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +51,13 @@ class RecordingPreview extends StatelessWidget {
                         duration: duration,
                         maxDuration: maxDuration,
                       )
-                    : _RecordedCard(duration: duration, onDelete: onDelete),
+                    : _RecordedCard(
+                        duration: duration,
+                        onDelete: onDelete,
+                        onTranscribe: onTranscribe,
+                        isTranscribing: isTranscribing,
+                        transcribeProgress: transcribeProgress,
+                      ),
               ),
       ),
     );
@@ -116,10 +129,19 @@ class _RecordingCard extends StatelessWidget {
 }
 
 class _RecordedCard extends StatelessWidget {
-  const _RecordedCard({required this.duration, this.onDelete});
+  const _RecordedCard({
+    required this.duration,
+    this.onDelete,
+    this.onTranscribe,
+    this.isTranscribing = false,
+    this.transcribeProgress,
+  });
 
   final Duration duration;
   final VoidCallback? onDelete;
+  final VoidCallback? onTranscribe;
+  final bool isTranscribing;
+  final int? transcribeProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -148,9 +170,36 @@ class _RecordedCard extends StatelessWidget {
               color: colors.onSecondaryContainer,
             ),
           ),
+          if (isTranscribing)
+            Tooltip(
+              message: strings.transcribing(transcribeProgress),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.onSecondaryContainer,
+                    value: switch (transcribeProgress) {
+                      final percent? => percent / 100,
+                      null => null,
+                    },
+                  ),
+                ),
+              ),
+            )
+          else if (onTranscribe != null)
+            IconButton(
+              onPressed: onTranscribe,
+              tooltip: strings.transcribeRecording,
+              icon: Icon(
+                Icons.subtitles_outlined,
+                color: colors.onSecondaryContainer,
+              ),
+            ),
           if (onDelete != null)
             IconButton(
-              onPressed: onDelete,
+              onPressed: isTranscribing ? null : onDelete,
               tooltip: strings.deleteRecording,
               icon: Icon(
                 Icons.delete_outline_rounded,
