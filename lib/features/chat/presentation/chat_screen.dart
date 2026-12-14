@@ -3,11 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 import 'package:personal_ai_assistant/core/services/injection.dart';
 import 'package:personal_ai_assistant/core/utils/app_constants.dart';
-import 'package:personal_ai_assistant/features/app_settings/domain/enums/speech_rate.dart';
-import 'package:personal_ai_assistant/features/app_settings/presentation/provider/app_settings_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/chat_widget.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/loading_widget.dart';
+import 'package:personal_ai_assistant/features/chat/presentation/widgets/settings_drawer.dart';
 import 'package:personal_ai_assistant/features/mcp/data/mcp_hub.dart';
 import 'package:personal_ai_assistant/features/mcp/presentation/mcp_notes_sheet.dart';
 import 'package:provider/provider.dart';
@@ -52,50 +51,15 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.assistantName),
-        centerTitle: true,
-        leading: const _ClearChatButton(),
-        actions: const [
-          if (AppConstants.useAgentSkills) _McpServersButton(),
-          _ThinkingToggle(),
-          _SpeechRateButton(),
-          _LanguageButton(),
-          SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Selector<ChatProvider, (bool, int)>(
-          selector: (_, p) => (p.isInitializing, p.installProgress),
-          builder: (context, data, _) {
-            final (loading, percent) = data;
-            if (loading) return LoadingWidget(percent: percent);
-            return ChatWidget();
-          },
-        ),
-      ),
-    );
-  }
-}
-
-enum _McpMenu { servers, notes }
-
-/// The MCP menu: open the server manager (add a server with its URL and an
-/// optional auth header, turn tools on or off, always allow one), or write
-/// notes the assistant uses with each server.
-class _McpServersButton extends StatelessWidget {
-  const _McpServersButton();
-
-  Future<void> _open(BuildContext context, _McpMenu choice) async {
+  /// The MCP server manager (add a server with its URL and an optional auth
+  /// header, turn tools on or off, always allow one), or the notes the
+  /// assistant uses with each server. Opened from the settings drawer.
+  Future<void> _openMcp(_McpMenu choice) async {
     final strings = AppStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final hub = sl<McpHub>();
     await hub.load();
-    if (!context.mounted) return;
+    if (!mounted) return;
     final String? saved;
     switch (choice) {
       case _McpMenu.servers:
@@ -122,123 +86,30 @@ class _McpServersButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    return PopupMenuButton<_McpMenu>(
-      tooltip: strings.mcpServers,
-      icon: const Icon(Icons.hub_outlined),
-      onSelected: (choice) => _open(context, choice),
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: _McpMenu.servers,
-          child: Text(strings.mcpManageServers),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(strings.assistantName),
+        centerTitle: true,
+        // The drawer adds the menu button at the start.
+        actions: const [_ClearChatButton(), SizedBox(width: 4)],
+      ),
+      drawer: SettingsDrawer(
+        onManageMcpServers: AppConstants.useAgentSkills
+            ? () => _openMcp(_McpMenu.servers)
+            : null,
+        onMcpNotes: AppConstants.useAgentSkills
+            ? () => _openMcp(_McpMenu.notes)
+            : null,
+      ),
+      body: SafeArea(
+        child: Selector<ChatProvider, (bool, int)>(
+          selector: (_, p) => (p.isInitializing, p.installProgress),
+          builder: (context, data, _) {
+            final (loading, percent) = data;
+            if (loading) return LoadingWidget(percent: percent);
+            return ChatWidget();
+          },
         ),
-        PopupMenuItem(value: _McpMenu.notes, child: Text(strings.mcpNotes)),
-      ],
-    );
-  }
-}
-
-/// Turns thinking mode on or off. Lit while on, a spinner while the chat
-/// reopens with the new setting, disabled while a reply is generating.
-class _ThinkingToggle extends StatelessWidget {
-  const _ThinkingToggle();
-
-  Future<void> _toggle(BuildContext context) async {
-    final strings = AppStrings.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<ChatProvider>();
-    final switched = await provider.toggleThinking();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            !switched
-                ? strings.thinkingSwitchFailed
-                : provider.isThinkingEnabled
-                ? strings.thinkingTurnedOn
-                : strings.thinkingTurnedOff,
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    final (enabled, switching, canToggle) = context
-        .select<ChatProvider, (bool, bool, bool)>(
-          (p) =>
-              (p.isThinkingEnabled, p.isSwitchingThinking, p.canToggleThinking),
-        );
-
-    if (switching) {
-      return const Padding(
-        padding: EdgeInsets.all(14),
-        child: SizedBox.square(
-          dimension: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-      );
-    }
-
-    return IconButton(
-      isSelected: enabled,
-      onPressed: canToggle ? () => _toggle(context) : null,
-      tooltip: enabled ? strings.thinkingOnTooltip : strings.thinkingOffTooltip,
-      icon: const Icon(Icons.psychology_outlined),
-      selectedIcon: const Icon(Icons.psychology_rounded),
-    );
-  }
-}
-
-/// Picks how fast replies are read aloud: slow, normal or fast. Saved, and
-/// used from the next message read.
-class _SpeechRateButton extends StatelessWidget {
-  const _SpeechRateButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    // Absent only in tests that build the screen without app settings.
-    final settings = context.watch<AppSettingsProvider?>();
-    if (settings == null) return const SizedBox.shrink();
-    final current = settings.speechRate;
-    return PopupMenuButton<SpeechRate>(
-      tooltip: strings.readingSpeed,
-      icon: const Icon(Icons.speed_rounded),
-      initialValue: current,
-      onSelected: settings.setSpeechRate,
-      itemBuilder: (_) => [
-        for (final rate in SpeechRate.values)
-          CheckedPopupMenuItem(
-            value: rate,
-            checked: rate == current,
-            child: Text(
-              '${strings.readingSpeedName(rate.name)} · ${rate.playbackRate}×',
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Switches the app between English and Arabic. Shows the name of the
-/// language it switches to, written in that language.
-class _LanguageButton extends StatelessWidget {
-  const _LanguageButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.of(context);
-    return Tooltip(
-      message: strings.switchLanguageTooltip,
-      child: TextButton.icon(
-        onPressed: () => context.read<AppSettingsProvider>().toggleLanguage(
-          Localizations.localeOf(context),
-        ),
-        icon: const Icon(Icons.translate_rounded, size: 20),
-        label: Text(strings.switchLanguage),
       ),
     );
   }
@@ -246,6 +117,8 @@ class _LanguageButton extends StatelessWidget {
 
 /// Clears the conversation after the user confirms. Disabled while there's
 /// nothing to clear, the model is loading or replying, or a clear is running.
+enum _McpMenu { servers, notes }
+
 class _ClearChatButton extends StatelessWidget {
   const _ClearChatButton();
 

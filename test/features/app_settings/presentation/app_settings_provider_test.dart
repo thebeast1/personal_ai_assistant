@@ -69,14 +69,11 @@ void main() {
     expect(notified, 1);
   });
 
-  test('toggleLanguage switches en to ar and ar to en', () async {
+  test('setLanguage changes to the picked language', () async {
     final provider = build(const AppSettings());
 
-    await provider.toggleLanguage(const Locale('en'));
+    await provider.setLanguage(AppLanguage.ar);
     verify(() => changeLanguage(AppLanguage.ar)).called(1);
-
-    await provider.toggleLanguage(const Locale('ar'));
-    verify(() => changeLanguage(AppLanguage.en)).called(1);
   });
 
   test('supportedLocales lists English and Arabic', () {

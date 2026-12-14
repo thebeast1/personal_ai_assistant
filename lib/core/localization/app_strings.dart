@@ -17,11 +17,6 @@ class AppStrings {
   String get assistantName =>
       _t(AppConstants.assistantNameEn, AppConstants.assistantNameAr);
 
-  /// Label for the button that switches to the *other* language.
-  String get switchLanguage => _t('العربية', 'English');
-  String get switchLanguageTooltip =>
-      _t('Switch to Arabic', 'التبديل إلى الإنجليزية');
-
   // Loading screen
   String get preparingDownload =>
       _t('Preparing download…', 'جارٍ تحضير التنزيل…');
@@ -58,11 +53,21 @@ class AppStrings {
     'تعذّر تحويل التسجيل إلى نص.',
   );
 
+  // Settings drawer
+  String get settings => _t('Settings', 'الإعدادات');
+  String get thinkingMode => _t('Thinking mode', 'وضع التفكير');
+  String get thinkingModeHint =>
+      _t('Slower, more careful replies', 'ردود أبطأ لكن أدق');
+  String get language => _t('Language', 'اللغة');
+  String get theme => _t('Theme', 'المظهر');
+  String themeName(String mode) => switch (mode) {
+    'light' => _t('Light', 'فاتح'),
+    'dark' => _t('Dark', 'داكن'),
+    _ => _t('System', 'تلقائي'),
+  };
+  String get readAloudSection => _t('Reading aloud', 'القراءة بصوت عالٍ');
+
   // Thinking mode
-  String get thinkingOnTooltip =>
-      _t('Thinking is on: tap to turn off', 'التفكير مفعّل: اضغط لإيقافه');
-  String get thinkingOffTooltip =>
-      _t('Thinking is off: tap to turn on', 'التفكير متوقف: اضغط لتفعيله');
   String get thinkingTurnedOn => _t(
     'Thinking on: replies are slower but more careful.',
     'تم تفعيل التفكير: الردود أبطأ لكن أدق.',
@@ -129,7 +134,6 @@ class AppStrings {
   String get share => _t('Share', 'مشاركة');
   String get readAloud => _t('Read aloud', 'قراءة بصوت عالٍ');
   String get stopReading => _t('Stop reading', 'إيقاف القراءة');
-  String get readingSpeed => _t('Reading speed', 'سرعة القراءة');
   String readingSpeedName(String rate) => switch (rate) {
     'slow' => _t('Slow', 'بطيئة'),
     'fast' => _t('Fast', 'سريعة'),

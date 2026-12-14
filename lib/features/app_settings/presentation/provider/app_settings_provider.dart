@@ -11,16 +11,18 @@ import '../../domain/enums/speech_rate.dart';
 import '../../domain/repositories/app_settings_repository.dart';
 import '../../domain/use_cases/change_language_use_case.dart';
 import '../../domain/use_cases/change_speech_rate_use_case.dart';
+import '../../domain/use_cases/change_theme_mode_use_case.dart';
 
-/// Gives `MaterialApp` the language and theme, and the app bar the reading
-/// speed. Follows the repository, so a
-/// change from a tool or from the app bar button shows up right away.
+/// Gives `MaterialApp` the language and theme, and the settings drawer every
+/// setting. Follows the repository, so a change from a tool or from the
+/// drawer shows up right away.
 class AppSettingsProvider extends ChangeNotifier {
   /// Dependencies come from [sl] in the app. Tests pass mocks instead.
   AppSettingsProvider({
     AppSettingsRepository? repository,
     ChangeLanguageUseCase? changeLanguageUseCase,
     this._changeSpeechRateUseCase,
+    this._changeThemeModeUseCase,
   }) : _changeLanguageUseCase =
            changeLanguageUseCase ?? sl<ChangeLanguageUseCase>() {
     final repo = repository ?? sl<AppSettingsRepository>();
@@ -39,6 +41,7 @@ class AppSettingsProvider extends ChangeNotifier {
 
   /// Looked up in [sl] on first use when not passed.
   final ChangeSpeechRateUseCase? _changeSpeechRateUseCase;
+  final ChangeThemeModeUseCase? _changeThemeModeUseCase;
   late final StreamSubscription<AppSettings> _subscription;
   late AppSettings _settings;
 
@@ -54,6 +57,15 @@ class AppSettingsProvider extends ChangeNotifier {
     AppThemeMode.system => ThemeMode.system,
   };
 
+  /// The saved theme choice, as the drawer shows it.
+  AppThemeMode get appThemeMode => _settings.themeMode;
+
+  Future<void> setThemeMode(AppThemeMode mode) async {
+    final result =
+        await (_changeThemeModeUseCase ?? sl<ChangeThemeModeUseCase>())(mode);
+    result.fold((failure) => log('setThemeMode: ${failure.message}'), (_) {});
+  }
+
   /// How fast replies are read aloud.
   SpeechRate get speechRate => _settings.speechRate;
 
@@ -63,13 +75,10 @@ class AppSettingsProvider extends ChangeNotifier {
     result.fold((failure) => log('setSpeechRate: ${failure.message}'), (_) {});
   }
 
-  /// The app bar button: English ↔ Arabic, based on what's showing now.
-  Future<void> toggleLanguage(Locale current) async {
-    final next = current.languageCode == AppLanguage.ar.code
-        ? AppLanguage.en
-        : AppLanguage.ar;
-    final result = await _changeLanguageUseCase(next);
-    result.fold((failure) => log('toggleLanguage: ${failure.message}'), (_) {});
+  /// The settings drawer's language choice (also what change_language does).
+  Future<void> setLanguage(AppLanguage language) async {
+    final result = await _changeLanguageUseCase(language);
+    result.fold((failure) => log('setLanguage: ${failure.message}'), (_) {});
   }
 
   @override
