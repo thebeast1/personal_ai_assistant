@@ -9,12 +9,22 @@ const mcpSkillPrefix = 'mcp-';
 /// server's tools are unknown to it until they become a skill: loading the
 /// skill gives the model each tool's name, description and arguments, and
 /// tells it to call `run_mcp`.
-List<Skill> mcpServerSkills(List<McpServerConfig> servers) {
+///
+/// [notes] are the user's notes for the assistant, by server URL; a server's
+/// note goes into its skill.
+List<Skill> mcpServerSkills(
+  List<McpServerConfig> servers, {
+  Map<String, String> notes = const {},
+}) {
   final used = <String>{};
   return [
     for (final server in servers)
       if (server.enabled && server.tools.any((t) => t.enabled))
-        mcpServerSkill(server, name: _unique(mcpSkillName(server), used)),
+        mcpServerSkill(
+          server,
+          name: _unique(mcpSkillName(server), used),
+          note: notes[server.url],
+        ),
   ];
 }
 
@@ -39,8 +49,9 @@ String _unique(String name, Set<String> used) {
   return candidate;
 }
 
-/// The skill for one [server], listing only its enabled tools.
-Skill mcpServerSkill(McpServerConfig server, {String? name}) {
+/// The skill for one [server], listing only its enabled tools. [note] is the
+/// user's note for the assistant about this server, such as their username.
+Skill mcpServerSkill(McpServerConfig server, {String? name, String? note}) {
   final tools = [
     for (final tool in server.tools)
       if (tool.enabled) tool,
@@ -49,7 +60,7 @@ Skill mcpServerSkill(McpServerConfig server, {String? name}) {
   return Skill(
     name: name ?? mcpSkillName(server),
     description: _description(title, tools),
-    instructions: _instructions(title, tools),
+    instructions: _instructions(title, tools, note: note?.trim() ?? ''),
     type: SkillType.mcp,
   );
 }
@@ -61,7 +72,11 @@ String _description(String title, List<McpTool> tools) {
   return summary.length <= 240 ? summary : '${summary.substring(0, 237)}...';
 }
 
-String _instructions(String title, List<McpTool> tools) {
+String _instructions(
+  String title,
+  List<McpTool> tools, {
+  required String note,
+}) {
   final buffer = StringBuffer()
     ..writeln('# $title')
     ..writeln()
@@ -90,9 +105,26 @@ String _instructions(String title, List<McpTool> tools) {
       'one; otherwise say you can only see some of them.',
     )
     ..writeln(
-      '- If a required argument is missing from the request (an owner or '
-      'repository name, say), ask the user for it instead of guessing.',
-    )
+      note.isEmpty
+          ? '- If a required argument is missing from the request (an owner '
+                'or repository name, say), ask the user for it instead of '
+                'guessing.'
+          : '- If a required argument is missing from the request (an owner '
+                'or repository name, say), take it from the notes from the '
+                'user below. Only if they do not have it, ask the user.',
+    );
+  if (note.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln('## Notes from the user')
+      ..writeln()
+      ..writeln(
+        'When the user says "my" or "mine", they mean what these notes say.',
+      )
+      ..writeln()
+      ..writeln(note);
+  }
+  buffer
     ..writeln()
     ..writeln('## Tools');
   for (final tool in tools) {

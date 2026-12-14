@@ -8,6 +8,7 @@ import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_p
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/chat_widget.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/loading_widget.dart';
 import 'package:personal_ai_assistant/features/mcp/data/mcp_hub.dart';
+import 'package:personal_ai_assistant/features/mcp/presentation/mcp_notes_sheet.dart';
 import 'package:provider/provider.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -79,38 +80,59 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-/// Opens the MCP server manager: add a server (URL and an optional auth
-/// header), turn its tools on or off, or always allow one.
+enum _McpMenu { servers, notes }
+
+/// The MCP menu: open the server manager (add a server with its URL and an
+/// optional auth header, turn tools on or off, always allow one), or write
+/// notes the assistant uses with each server.
 class _McpServersButton extends StatelessWidget {
   const _McpServersButton();
 
-  Future<void> _open(BuildContext context) async {
+  Future<void> _open(BuildContext context, _McpMenu choice) async {
     final strings = AppStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final hub = sl<McpHub>();
     await hub.load();
     if (!context.mounted) return;
-    var changed = false;
-    await McpManagerView.showAdaptive(
-      context,
-      servers: hub.servers,
-      onChanged: (servers) {
-        changed = true;
-        hub.update(servers);
-      },
-    );
-    if (!changed) return;
+    final String? saved;
+    switch (choice) {
+      case _McpMenu.servers:
+        var changed = false;
+        await McpManagerView.showAdaptive(
+          context,
+          servers: hub.servers,
+          onChanged: (servers) {
+            changed = true;
+            hub.update(servers);
+          },
+        );
+        saved = changed ? strings.mcpChangesNextChat : null;
+      case _McpMenu.notes:
+        final changed = await McpNotesSheet.show(context, hub);
+        saved = changed ? strings.mcpNotesSaved : null;
+    }
+    if (saved == null) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(strings.mcpChangesNextChat)));
+      ..showSnackBar(SnackBar(content: Text(saved)));
   }
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: () => _open(context),
-    tooltip: AppStrings.of(context).mcpServers,
-    icon: const Icon(Icons.hub_outlined),
-  );
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    return PopupMenuButton<_McpMenu>(
+      tooltip: strings.mcpServers,
+      icon: const Icon(Icons.hub_outlined),
+      onSelected: (choice) => _open(context, choice),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _McpMenu.servers,
+          child: Text(strings.mcpManageServers),
+        ),
+        PopupMenuItem(value: _McpMenu.notes, child: Text(strings.mcpNotes)),
+      ],
+    );
+  }
 }
 
 /// Turns thinking mode on or off. Lit while on, a spinner while the chat

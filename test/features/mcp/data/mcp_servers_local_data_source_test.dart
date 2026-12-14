@@ -130,4 +130,29 @@ void main() {
     expect(secure.values, isEmpty);
     expect(jsonDecode(savedJson!), isEmpty);
   });
+
+  group('notes', () {
+    String? notesJson;
+
+    setUp(() {
+      notesJson = null;
+      when(() => prefs.getString(McpServersLocalDataSourceImpl.notesKey))
+          .thenAnswer((_) => notesJson);
+      when(() => prefs.setString(McpServersLocalDataSourceImpl.notesKey, any()))
+          .thenAnswer((invocation) async {
+            notesJson = invocation.positionalArguments[1] as String;
+          });
+    });
+
+    test('nothing saved or broken JSON reads as no notes', () async {
+      expect(await dataSource.readNotes(), isEmpty);
+      notesJson = 'not json';
+      expect(await dataSource.readNotes(), isEmpty);
+    });
+
+    test('reads back the notes it saved', () async {
+      await dataSource.saveNotes({url: 'My username is octocat.'});
+      expect(await dataSource.readNotes(), {url: 'My username is octocat.'});
+    });
+  });
 }

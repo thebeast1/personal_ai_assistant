@@ -18,6 +18,7 @@ abstract class StorageInjection {
             AppSettingsLocalDataSourceImpl.languageKey,
             AppSettingsLocalDataSourceImpl.themeModeKey,
             McpServersLocalDataSourceImpl.serversKey,
+            McpServersLocalDataSourceImpl.notesKey,
           },
         ),
       );
