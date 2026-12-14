@@ -1,11 +1,13 @@
 import 'package:flutter_edge_ai/engine.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
+import 'package:flutter_edge_ai_speech/flutter_edge_ai_speech.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 import 'package:personal_ai_assistant/core/services/injection.dart';
 import 'package:personal_ai_assistant/features/app_settings/presentation/provider/app_settings_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/chat_screen.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
+import 'package:personal_ai_assistant/features/speech/presentation/provider/speech_provider.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
@@ -14,6 +16,8 @@ Future<void> main() async {
     // Caps the reasoning of each reply when thinking mode is on, so the
     // model can't spend the whole output budget thinking and answer nothing.
     inferenceEngines: [LiteRtLmEngine(thinkingTokenBudget: 512)],
+    // On-device voice that reads Khadeja's replies aloud (Inflect, English).
+    ttsBackends: const [LiteRtTtsBackend()],
   );
   await configureInjection();
 
@@ -50,8 +54,11 @@ class MyApp extends StatelessWidget {
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: settings.themeMode,
-      home: ChangeNotifierProvider(
-        create: (context) => ChatProvider()..init(),
+      home: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (context) => ChatProvider()..init()),
+          ChangeNotifierProvider(create: (context) => SpeechProvider()),
+        ],
         child: ChatScreen(),
       ),
     );
