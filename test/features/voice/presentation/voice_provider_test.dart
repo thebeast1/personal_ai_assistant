@@ -323,4 +323,28 @@ void main() {
     await settle();
     expect(repo.listens, 2);
   });
+
+  test('a playback error shows the error and listens again', () async {
+    provider = VoiceProvider(
+      startSession: StartVoiceSessionUseCase(voiceRepository: repo),
+      listen: ListenUseCase(voiceRepository: repo),
+      runTurn: RunVoiceTurnUseCase(voiceRepository: repo),
+      interruptTurn: InterruptVoiceTurnUseCase(voiceRepository: repo),
+      endSession: EndVoiceSessionUseCase(voiceRepository: repo),
+      getMode: GetVoiceModeUseCase(voiceRepository: repo),
+      changeMode: ChangeVoiceModeUseCase(voiceRepository: repo),
+      playbackRate: () => 1,
+      play: (_, _) async => throw StateError('decoder'),
+      stopPlayback: () async {},
+    );
+    await listening();
+    await speak();
+    repo.turn!
+      ..add(VoiceReplyAudio(pcm(4), sampleRate: 24000, isFinal: false))
+      ..add(const VoiceTurnEnded(interrupted: false));
+    await settle();
+    await settle();
+    expect(provider.failure, isNotNull);
+    expect(provider.status, VoiceStatus.listening);
+  });
 }

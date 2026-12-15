@@ -258,8 +258,19 @@ class VoiceProvider extends ChangeNotifier {
   Future<void> _playQueue(int turn) async {
     if (_playing) return;
     _playing = true;
-    while (_queue.isNotEmpty && turn == _turn) {
-      await _play(_queue.removeAt(0), _playbackRate());
+    try {
+      while (_queue.isNotEmpty && turn == _turn) {
+        await _play(_queue.removeAt(0), _playbackRate());
+      }
+    } catch (e, s) {
+      if (turn != _turn) return;
+      log('Voice reply playback failed', error: e, stackTrace: s);
+      _failure = VoiceSetupFailure(error: e.toString());
+      // Drop the turn before stopping the session, as interrupt() does.
+      await _abandonTurn();
+      unawaited(_interruptTurn(const NoParams()));
+      _listen();
+      return;
     }
     if (turn != _turn) return;
     _playing = false;
