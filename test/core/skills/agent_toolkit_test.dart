@@ -32,9 +32,8 @@ void main() {
     test(
       'current-time is an intent skill that runs get_current_time',
       () async {
-        final skill = (await loadAppSkills(
-          rootBundle,
-        )).singleWhere((s) => s.name == 'current-time');
+        final skill = (await loadAppSkills(rootBundle))
+            .singleWhere((s) => s.name == 'current-time');
 
         expect(skill.type, SkillType.intent);
         expect(

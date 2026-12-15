@@ -55,6 +55,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   flutter_edge_ai_speech: ^0.7.4
   audioplayers: ^6.8.1
+  wakelock_plus: ^1.8.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

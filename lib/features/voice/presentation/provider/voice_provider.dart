@@ -40,42 +40,52 @@ class VoiceProvider extends ChangeNotifier {
     double Function()? playbackRate,
     Future<void> Function(Uint8List wav, double rate)? play,
     Future<void> Function()? stopPlayback,
-  }) : _startSession = startSession ?? sl(),
-       _listenUseCase = listen ?? sl(),
-       _runTurn = runTurn ?? sl(),
-       _interruptTurn = interruptTurn ?? sl(),
-       _endSession = endSession ?? sl(),
-       _changeMode = changeMode ?? sl(),
+  }) : _startSessionArg = startSession,
+       _listenArg = listen,
+       _runTurnArg = runTurn,
+       _interruptTurnArg = interruptTurn,
+       _endSessionArg = endSession,
+       _getModeArg = getMode,
+       _changeModeArg = changeMode,
        _playbackRate =
            playbackRate ??
-           (() => sl<AppSettingsRepository>().current.speechRate.playbackRate) {
-    _mode = (getMode ?? sl<GetVoiceModeUseCase>())();
-    if (play == null || stopPlayback == null) {
-      final player = _ownPlayer = VoiceAudioPlayer();
-      _play = play ?? player.play;
-      _stopPlayback = stopPlayback ?? player.stop;
-    } else {
-      _play = play;
-      _stopPlayback = stopPlayback;
-    }
-  }
+           (() => sl<AppSettingsRepository>().current.speechRate.playbackRate),
+       _playArg = play,
+       _stopPlaybackArg = stopPlayback;
 
-  final StartVoiceSessionUseCase _startSession;
-  final ListenUseCase _listenUseCase;
-  final RunVoiceTurnUseCase _runTurn;
-  final InterruptVoiceTurnUseCase _interruptTurn;
-  final EndVoiceSessionUseCase _endSession;
-  final ChangeVoiceModeUseCase _changeMode;
+  // Looked up on first use, so a subclass that overrides the public methods
+  // (a test double) needs nothing registered.
+  final StartVoiceSessionUseCase? _startSessionArg;
+  final ListenUseCase? _listenArg;
+  final RunVoiceTurnUseCase? _runTurnArg;
+  final InterruptVoiceTurnUseCase? _interruptTurnArg;
+  final EndVoiceSessionUseCase? _endSessionArg;
+  final GetVoiceModeUseCase? _getModeArg;
+  final ChangeVoiceModeUseCase? _changeModeArg;
+  final Future<void> Function(Uint8List wav, double rate)? _playArg;
+  final Future<void> Function()? _stopPlaybackArg;
+
+  late final StartVoiceSessionUseCase _startSession = _startSessionArg ?? sl();
+  late final ListenUseCase _listenUseCase = _listenArg ?? sl();
+  late final RunVoiceTurnUseCase _runTurn = _runTurnArg ?? sl();
+  late final InterruptVoiceTurnUseCase _interruptTurn =
+      _interruptTurnArg ?? sl();
+  late final EndVoiceSessionUseCase _endSession = _endSessionArg ?? sl();
+  late final ChangeVoiceModeUseCase _changeMode = _changeModeArg ?? sl();
+  late final Future<void> Function(Uint8List wav, double rate) _play =
+      _playArg ?? _player.play;
+  late final Future<void> Function() _stopPlayback =
+      _stopPlaybackArg ?? _player.stop;
+  late final VoiceAudioPlayer _player = _ownPlayer = VoiceAudioPlayer();
+
   final double Function() _playbackRate;
-  late final Future<void> Function(Uint8List wav, double rate) _play;
-  late final Future<void> Function() _stopPlayback;
   VoiceAudioPlayer? _ownPlayer;
 
   VoiceStatus get status => _status;
   VoiceStatus _status = VoiceStatus.idle;
 
   VoiceMode get mode => _mode;
-  late VoiceMode _mode;
+  late VoiceMode _mode = (_getModeArg ?? sl<GetVoiceModeUseCase>())();
 
   /// Voice download progress (0–100) while the first use downloads it.
   int? get downloadProgress => _downloadProgress;

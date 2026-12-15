@@ -9,6 +9,7 @@ import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_p
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/attachment_chip.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/recording_preview.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/sheets/image_picker_sheet.dart';
+import 'package:personal_ai_assistant/features/voice/presentation/voice_screen.dart';
 import 'package:provider/provider.dart';
 
 class ChatInputBar extends StatelessWidget {
@@ -192,23 +193,44 @@ class _ChatInputBarContent extends StatelessWidget {
                         ),
                       ),
                     ),
-                    AnimatedScale(
-                      scale: enabled ? 1 : 0.9,
-                      duration: const Duration(milliseconds: 150),
-                      child: IconButton.filled(
-                        onPressed: enabled
-                            ? () {
-                                _send(context);
-                              }
-                            : null,
+                    if (composerProvider.canSend)
+                      AnimatedScale(
+                        scale: enabled ? 1 : 0.9,
+                        duration: const Duration(milliseconds: 150),
+                        child: IconButton.filled(
+                          onPressed: enabled
+                              ? () {
+                                  _send(context);
+                                }
+                              : null,
+                          iconSize: 22,
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size.square(50),
+                          ),
+                          tooltip: strings.send,
+                          icon: const Icon(Icons.arrow_upward_rounded),
+                        ),
+                      )
+                    else
+                      // Nothing to send: the same spot opens voice mode.
+                      IconButton.filled(
+                        onPressed:
+                            chatProvider.isGeneratingRespond ||
+                                composerProvider.isRecording ||
+                                composerProvider.isTranscribing
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const VoiceScreen(),
+                                ),
+                              ),
                         iconSize: 22,
                         style: IconButton.styleFrom(
                           fixedSize: const Size.square(50),
                         ),
-                        tooltip: strings.send,
-                        icon: const Icon(Icons.arrow_upward_rounded),
+                        tooltip: strings.voiceMode,
+                        icon: const Icon(Icons.graphic_eq),
                       ),
-                    ),
                   ],
                 ),
               ],
