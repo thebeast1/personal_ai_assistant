@@ -348,32 +348,36 @@ void main() {
     expect(provider.status, VoiceStatus.listening);
   });
 
-  test('closing the screen mid-answer releases playback after End stops it',
-      () async {
-    final order = <String>[];
-    provider = VoiceProvider(
-      startSession: StartVoiceSessionUseCase(voiceRepository: repo),
-      listen: ListenUseCase(voiceRepository: repo),
-      runTurn: RunVoiceTurnUseCase(voiceRepository: repo),
-      interruptTurn: InterruptVoiceTurnUseCase(voiceRepository: repo),
-      endSession: EndVoiceSessionUseCase(voiceRepository: repo),
-      getMode: GetVoiceModeUseCase(voiceRepository: repo),
-      changeMode: ChangeVoiceModeUseCase(voiceRepository: repo),
-      playbackRate: () => 1,
-      play: (_, _) => Completer<void>().future,
-      stopPlayback: () async => order.add('stop'),
-      releasePlayback: () async => order.add('release'),
-    );
-    await listening();
-    await speak();
-    repo.turn!.add(VoiceReplyAudio(pcm(4), sampleRate: 24000, isFinal: false));
-    await settle();
+  test(
+    'closing the screen mid-answer releases playback after End stops it',
+    () async {
+      final order = <String>[];
+      provider = VoiceProvider(
+        startSession: StartVoiceSessionUseCase(voiceRepository: repo),
+        listen: ListenUseCase(voiceRepository: repo),
+        runTurn: RunVoiceTurnUseCase(voiceRepository: repo),
+        interruptTurn: InterruptVoiceTurnUseCase(voiceRepository: repo),
+        endSession: EndVoiceSessionUseCase(voiceRepository: repo),
+        getMode: GetVoiceModeUseCase(voiceRepository: repo),
+        changeMode: ChangeVoiceModeUseCase(voiceRepository: repo),
+        playbackRate: () => 1,
+        play: (_, _) => Completer<void>().future,
+        stopPlayback: () async => order.add('stop'),
+        releasePlayback: () async => order.add('release'),
+      );
+      await listening();
+      await speak();
+      repo.turn!.add(
+        VoiceReplyAudio(pcm(4), sampleRate: 24000, isFinal: false),
+      );
+      await settle();
 
-    unawaited(provider.end());
-    provider.dispose();
-    await settle();
-    await settle();
+      unawaited(provider.end());
+      provider.dispose();
+      await settle();
+      await settle();
 
-    expect(order, ['stop', 'release']);
-  });
+      expect(order, ['stop', 'release']);
+    },
+  );
 }

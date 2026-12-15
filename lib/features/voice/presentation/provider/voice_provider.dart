@@ -7,7 +7,7 @@ import '../../../../core/network/error/failure.dart';
 import '../../../../core/services/injection.dart';
 import '../../../../core/use_cases/use_cases.dart';
 import '../../../../core/utils/pcm_wav.dart';
-import '../../../app_settings/domain/repositories/app_settings_repository.dart';
+import '../../../app_settings/domain/use_cases/get_speech_rate_use_case.dart';
 import '../../domain/entities/voice_activity.dart';
 import '../../domain/entities/voice_turn_event.dart';
 import '../../domain/enums/voice_mode.dart';
@@ -49,8 +49,7 @@ class VoiceProvider extends ChangeNotifier {
        _getModeArg = getMode,
        _changeModeArg = changeMode,
        _playbackRate =
-           playbackRate ??
-           (() => sl<AppSettingsRepository>().current.speechRate.playbackRate),
+           playbackRate ?? (() => sl<GetSpeechRateUseCase>()().playbackRate),
        _playArg = play,
        _stopPlaybackArg = stopPlayback,
        _releasePlaybackArg = releasePlayback;
