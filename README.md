@@ -55,7 +55,8 @@ or ask her to switch the app's language or to dark mode.
 You can talk to her in **English or Arabic**, by text, with a **photo**, or with a
 **voice message**, and she answers with streamed, markdown-formatted replies. She can also
 **read her English replies aloud** and **turn a voice recording into text**, both with small
-speech models that run on the device too.
+speech models that run on the device too, and hold a **hands-free spoken conversation** in
+English, including a mode for practising English.
 
 ## Screenshots
 
@@ -156,6 +157,25 @@ Each model downloads the first time it's used, with a progress ring on its butto
 <p>
   <img src="docs/screenshots/15_read_aloud.png" alt="A reply with copy, share, read-aloud and response-time under it" width="200" />
 </p>
+
+### 🗣️ Voice mode
+A hands-free spoken conversation, for when you're walking or driving, or want to practise
+English. Everything runs on the device.
+
+- When the message field is empty, the **send button becomes a voice mode button**. It opens a
+  full screen that listens straight away.
+- **No buttons to press while you talk**: a voice detector (Silero VAD) notices when you stop
+  speaking, Gemma hears the recording itself (no speech-to-text step), and she answers aloud
+  with the Inflect voice, sentence by sentence as she writes. Then she listens again.
+- The microphone is **off while she answers**, so she never hears herself. **Stop** cuts her
+  off; **End**, leaving the screen, or switching apps ends voice mode.
+- Two modes, remembered between uses:
+  - **Conversation**: short spoken answers (no lists or markdown), with the time and
+    prayer-times skills.
+  - **English practice**: she keeps the conversation going with questions and corrects your
+    mistakes by saying the right form in her reply (*"Oh nice, you **went** to the gym!"*).
+- The screen stays on while voice mode is open, and the reading speed from the settings drawer
+  applies here too.
 
 ### 🌍 English & Arabic
 - **Language choice** (English / العربية) in the settings drawer; it's **saved** and restored on next launch
@@ -262,6 +282,10 @@ lib/
     ├── speech/                       # On-device voice: read aloud (TTS) + voice to text (STT)
     │   ├── data/                     # Inflect TTS and Whisper STT data sources, PCM → WAV
     │   └── presentation/provider/    # SpeechProvider: one message read aloud at a time
+    ├── voice/                        # Voice mode: hands-free spoken conversation
+    │   ├── data/                     # Mic stream, Silero VAD, agent + VoiceSession, saved mode
+    │   ├── domain/                   # VoiceMode, turn events, repository, use cases
+    │   └── presentation/             # VoiceProvider (listen → think → speak), screen, widgets
     └── weather/                      # One tool feature: get_weather + get_local_weather
         ├── data/                     # Open-Meteo data source, models, repository
         ├── domain/                   # Params, repository, GetCurrentWeatherUseCase
@@ -293,6 +317,7 @@ The full design is in [`docs/ai-tools-architecture-design/architecture-design.md
 | Model | [`litert-community/gemma-4-E2B-it-litert-lm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) |
 | On-device speech | [`flutter_edge_ai_speech`](https://pub.dev/packages/flutter_edge_ai_speech): Inflect-Nano-v2 (read aloud), Whisper Tiny int8 (voice to text) |
 | Audio playback | [`audioplayers`](https://pub.dev/packages/audioplayers) |
+| Screen on during voice mode | [`wakelock_plus`](https://pub.dev/packages/wakelock_plus) |
 | UI | [`material_ui`](https://pub.dev/packages/material_ui), [`flutter_markdown_plus`](https://pub.dev/packages/flutter_markdown_plus) |
 | State | [`provider`](https://pub.dev/packages/provider) |
 | DI | [`get_it`](https://pub.dev/packages/get_it), [`injectable`](https://pub.dev/packages/injectable) |
@@ -406,6 +431,10 @@ flutter drive -d <device-id> \
 - **Voice to text writes in the app's language**: Whisper is told the language rather than
   detecting it, so English speech with the app in Arabic comes back translated into Arabic.
   Whisper Tiny's Arabic is often inaccurate.
+- **Voice mode is English only**, for the same reason, and **shows no text of what you said**:
+  Gemma hears your voice directly. It only works with the app open and the screen on, and you
+  interrupt her with the Stop button, not by talking over her. Pronunciation feedback in
+  practice mode is unreliable; grammar and word corrections are the dependable part.
 - **Voice messages can't be played back** in the app yet — the bubble shows the waveform and
   duration only.
 - The model has **no web access**: only its tools (weather for now) go online, so it can't
@@ -419,6 +448,8 @@ flutter drive -d <device-id> \
 - [ ] Save conversations between launches
 - [ ] Stop-generation button
 - [ ] Save the thinking-mode setting between launches
+- [ ] Arabic voice mode, once an on-device Arabic voice exists
+- [x] Hands-free voice mode, with an English practice mode
 - [x] Read replies aloud on the device, with a saved reading speed
 - [x] Turn a voice recording into text on the device
 - [x] Thinking mode with a foldable reasoning panel
