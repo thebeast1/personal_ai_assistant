@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_edge_ai/engine.dart';
 import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
 
-import '../../../../core/skills/tool_intent_bridge.dart';
+import '../../../../core/skills/agent_toolkit.dart';
 import '../../../../core/tools/tool_registry.dart';
 import '../../../../core/utils/app_constants.dart';
 import '../../../mcp/data/mcp_hub.dart';
@@ -13,7 +13,7 @@ import 'chat_data_source.dart';
 /// The [ChatDataSource] for agent-skills mode
 /// ([AppConstants.useAgentSkills]): Gemma answers through
 /// flutter_edge_ai_agent's [AgentSession] and reaches the app's tools only
-/// through the skills in `assets/skills/`, plus one skill per connected MCP
+/// through the skills in `assets/skills/` ([appSkillNames]), plus one skill per connected MCP
 /// server ([McpHub.skills]).
 class AgentChatDataSourceImpl implements ChatDataSource {
   AgentChatDataSourceImpl({
@@ -27,10 +27,6 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   /// The user's MCP servers. Null leaves MCP out.
   final McpHub? mcpHub;
   final AssetBundle _bundle;
-
-  /// Every skill folder under `assets/skills/`. Each one is also listed in
-  /// pubspec.yaml.
-  static const skillNames = ['current-time', 'prayer-times'];
 
   /// Reply length cap, same as the plain chat without thinking.
   static const _kMaxOutputTokens = 1024;
@@ -67,33 +63,8 @@ class AgentChatDataSourceImpl implements ChatDataSource {
     _agent = await _openSession();
   }
 
-  /// Reads and parses every skill in [skillNames]. Throws a [StateError] when
-  /// a SKILL.md names a different skill than its folder.
-  Future<List<Skill>> loadSkills() async => [
-    for (final folder in skillNames)
-      _checkName(
-        folder,
-        parseSkillMd(
-          await _bundle.loadString('assets/skills/$folder/SKILL.md'),
-        ),
-      ),
-  ];
-
-  static Skill _checkName(String folder, Skill skill) {
-    if (skill.name != folder) {
-      throw StateError(
-        'assets/skills/$folder/SKILL.md is named "${skill.name}"; '
-        'the name must match its folder.',
-      );
-    }
-    return skill;
-  }
-
-  /// Where a JS skill's page is: `assets/skills/<name>/scripts/<scriptName>`
-  /// (index.html unless its SKILL.md names another).
-  static JsSkillSource jsSourceFor(Skill skill) => JsSkillSource.asset(
-    'assets/skills/${skill.name}/scripts/${skill.scriptName}',
-  );
+  /// The app's skills, read from [_bundle].
+  Future<List<Skill>> loadSkills() => loadAppSkills(_bundle);
 
   @override
   Stream<ChatEvent> send({required Message message}) => agentToChatEvents(
@@ -135,12 +106,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
     return AgentSession.fromModel(
       _model,
       registry: _skills,
-      executors: [
-        NativeIntentExecutor(handlers: toolIntentHandlers(toolRegistry)),
-        JsSkillExecutor(sourceFor: jsSourceFor),
-        TextSkillExecutor(),
-        if (mcpHub case final hub?) hub.executor,
-      ],
+      executors: appSkillExecutors(toolRegistry, mcpHub: mcpHub),
       maxIterations: _kMaxIterations,
       modelType: ModelType.gemma4,
       supportImage: true,

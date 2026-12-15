@@ -11,6 +11,11 @@ import 'package:personal_ai_assistant/features/speech/presentation/provider/spee
 import 'package:provider/provider.dart';
 
 class _InstantTts implements TtsDataSource {
+  @override
+  Future<SpeechSynthesizer> loadSynthesizer({
+    void Function(int percent)? onProgress,
+  }) => throw UnimplementedError();
+
   final spoken = <String>[];
 
   @override
