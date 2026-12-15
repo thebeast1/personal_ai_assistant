@@ -40,6 +40,7 @@ class VoiceProvider extends ChangeNotifier {
     double Function()? playbackRate,
     Future<void> Function(Uint8List wav, double rate)? play,
     Future<void> Function()? stopPlayback,
+    Future<void> Function()? releasePlayback,
   }) : _startSessionArg = startSession,
        _listenArg = listen,
        _runTurnArg = runTurn,
@@ -51,7 +52,8 @@ class VoiceProvider extends ChangeNotifier {
            playbackRate ??
            (() => sl<AppSettingsRepository>().current.speechRate.playbackRate),
        _playArg = play,
-       _stopPlaybackArg = stopPlayback;
+       _stopPlaybackArg = stopPlayback,
+       _releasePlaybackArg = releasePlayback;
 
   // Looked up on first use, so a subclass that overrides the public methods
   // (a test double) needs nothing registered.
@@ -79,7 +81,11 @@ class VoiceProvider extends ChangeNotifier {
   late final VoiceAudioPlayer _player = _ownPlayer = VoiceAudioPlayer();
 
   final double Function() _playbackRate;
+  final Future<void> Function()? _releasePlaybackArg;
   VoiceAudioPlayer? _ownPlayer;
+
+  /// The End in progress, so playback is released only once it has stopped.
+  Future<void>? _ending;
 
   VoiceStatus get status => _status;
   VoiceStatus _status = VoiceStatus.idle;
@@ -158,7 +164,9 @@ class VoiceProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> end() async {
+  Future<void> end() => _ending = _end();
+
+  Future<void> _end() async {
     _session++;
     final answering = _answering;
     await _stopListening();
@@ -303,9 +311,14 @@ class VoiceProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _session++;
+    _turn++;
+    _queue.clear();
     unawaited(_listenSub?.cancel());
     unawaited(_turnSub?.cancel());
-    unawaited(_ownPlayer?.dispose());
+    final release = _releasePlaybackArg ?? () async => _ownPlayer?.dispose();
+    // An End still stopping playback must finish before the player goes.
+    unawaited((_ending ?? Future<void>.value()).whenComplete(release));
     super.dispose();
   }
 }

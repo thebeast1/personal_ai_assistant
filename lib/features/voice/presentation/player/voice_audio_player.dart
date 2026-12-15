@@ -10,7 +10,10 @@ class VoiceAudioPlayer {
   StreamSubscription<void>? _completeSub;
   Completer<void>? _current;
 
+  bool _disposed = false;
+
   Future<void> play(Uint8List wav, double rate) async {
+    if (_disposed) return;
     _completeSub ??= _player.onPlayerComplete.listen((_) => _finish());
     final done = _current = Completer<void>();
     await _player.play(BytesSource(wav, mimeType: 'audio/wav'));
@@ -21,6 +24,7 @@ class VoiceAudioPlayer {
   }
 
   Future<void> stop() async {
+    if (_disposed) return;
     await _player.stop();
     _finish();
   }
@@ -32,6 +36,7 @@ class VoiceAudioPlayer {
   }
 
   Future<void> dispose() async {
+    _disposed = true;
     _finish();
     await _completeSub?.cancel();
     await _player.dispose();
