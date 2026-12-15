@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/app_settings/data/data_sources/app_settings_local_data_source.dart';
 import '../../features/mcp/data/data_sources/mcp_servers_local_data_source.dart';
+import '../../features/voice/data/data_sources/voice_settings_local_data_source.dart';
 
 /// Every key the app reads or writes in SharedPreferences. Reading one that's
 /// missing here throws, and at startup that leaves the app stuck on the
@@ -15,6 +16,7 @@ const prefsKeys = {
   AppSettingsLocalDataSourceImpl.speechRateKey,
   McpServersLocalDataSourceImpl.serversKey,
   McpServersLocalDataSourceImpl.notesKey,
+  VoiceSettingsLocalDataSourceImpl.voiceModeKey,
 };
 
 /// Loaded once before `runApp`, so the first frame already uses the saved

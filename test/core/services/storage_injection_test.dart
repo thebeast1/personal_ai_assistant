@@ -4,6 +4,7 @@ import 'package:personal_ai_assistant/features/app_settings/data/data_sources/ap
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_language.dart';
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_theme_mode.dart';
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/speech_rate.dart';
+import 'package:personal_ai_assistant/features/voice/data/data_sources/voice_settings_local_data_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -34,5 +35,12 @@ void main() {
     expect(settings.language, AppLanguage.ar);
     expect(settings.themeMode, AppThemeMode.dark);
     expect(settings.speechRate, SpeechRate.fast);
+  });
+
+  test('the voice mode key is allowed', () {
+    expect(
+      () => prefs.getString(VoiceSettingsLocalDataSourceImpl.voiceModeKey),
+      returnsNormally,
+    );
   });
 }

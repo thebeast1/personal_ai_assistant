@@ -12,5 +12,6 @@ class InterruptVoiceTurnUseCase extends UseCase<Unit, NoParams> {
   final VoiceRepository voiceRepository;
 
   @override
-  Future<Either<Failure, Unit>> call(NoParams params) => voiceRepository.interrupt();
+  Future<Either<Failure, Unit>> call(NoParams params) =>
+      voiceRepository.interrupt();
 }
