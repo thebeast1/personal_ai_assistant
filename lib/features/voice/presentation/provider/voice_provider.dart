@@ -113,6 +113,7 @@ class VoiceProvider extends ChangeNotifier {
   bool _playing = false;
   bool _turnDone = false;
   bool _disposed = false;
+  bool _interrupting = false;
 
   Future<void> start() async {
     final session = ++_session;
@@ -144,21 +145,25 @@ class VoiceProvider extends ChangeNotifier {
   }
 
   Future<void> interrupt() async {
-    if (_status != VoiceStatus.thinking && _status != VoiceStatus.speaking) {
-      return;
+    if (_interrupting || !_answering) return;
+    _interrupting = true;
+    try {
+      // Drop the turn first: the session ends it with an event of its own
+      // while interrupting, which must not count as a finished answer.
+      await _abandonTurn();
+      await _interruptTurn(const NoParams());
+      if (!_disposed) _listen();
+    } finally {
+      _interrupting = false;
     }
-    await _interruptTurn(const NoParams());
-    await _abandonTurn();
-    _listen();
   }
 
   Future<void> end() async {
     _session++;
+    final answering = _answering;
     await _stopListening();
-    if (_status == VoiceStatus.thinking || _status == VoiceStatus.speaking) {
-      await _interruptTurn(const NoParams());
-    }
     await _abandonTurn();
+    if (answering) await _interruptTurn(const NoParams());
     await _endSession(const NoParams());
     _status = VoiceStatus.idle;
     _downloadProgress = null;
@@ -174,7 +179,12 @@ class VoiceProvider extends ChangeNotifier {
     await start();
   }
 
+  bool get _answering =>
+      _status == VoiceStatus.thinking || _status == VoiceStatus.speaking;
+
+  /// Opens the mic, unless it is already open.
   void _listen() {
+    if (_listenSub != null || _disposed) return;
     _status = VoiceStatus.listening;
     _downloadProgress = null;
     _notify();
@@ -271,7 +281,7 @@ class VoiceProvider extends ChangeNotifier {
     _queue.clear();
     final wasPlaying = _playing;
     _playing = false;
-    await sub?.cancel();
+    unawaited(sub?.cancel());
     if (wasPlaying || _status == VoiceStatus.speaking) await _stopPlayback();
   }
 

@@ -54,9 +54,17 @@ class _Repo implements VoiceRepository {
     return turn!.stream;
   }
 
+  /// Like the real VoiceSession: the turn ends with an interrupted event
+  /// before interrupt() returns.
   @override
   Future<Either<Failure, Unit>> interrupt() async {
     calls.add('interrupt');
+    final turn = this.turn;
+    if (turn != null && !turn.isClosed) {
+      turn.add(const VoiceTurnEnded(interrupted: true));
+      unawaited(turn.close());
+      await Future<void>.delayed(Duration.zero);
+    }
     return const Right(unit);
   }
 
@@ -297,5 +305,22 @@ void main() {
     expect(provider.mode, VoiceMode.practice);
     expect(repo.startedIn, VoiceMode.practice);
     expect(provider.status, VoiceStatus.listening);
+  });
+
+  test('Stop while thinking opens the mic only once', () async {
+    await listening();
+    await speak();
+    await provider.interrupt();
+    await settle();
+    expect(repo.listens, 2);
+    expect(provider.status, VoiceStatus.listening);
+  });
+
+  test('a double tap on Stop opens the mic only once', () async {
+    await listening();
+    await speak();
+    await Future.wait([provider.interrupt(), provider.interrupt()]);
+    await settle();
+    expect(repo.listens, 2);
   });
 }
