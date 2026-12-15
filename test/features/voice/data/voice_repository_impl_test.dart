@@ -140,10 +140,8 @@ void main() {
 
   test('a failed save is a CacheFailure', () async {
     settings.failSave = true;
-    final failure = (await repo.saveMode(VoiceMode.conversation)).fold(
-      (f) => f,
-      (_) => null,
-    );
+    final failure = (await repo.saveMode(VoiceMode.conversation))
+        .fold((f) => f, (_) => null);
     expect(failure, isA<CacheFailure>());
   });
 }
