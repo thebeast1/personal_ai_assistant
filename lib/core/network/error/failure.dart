@@ -35,3 +35,17 @@ class CacheFailure extends Failure {
   @override
   String get message => 'Could not save the setting.';
 }
+
+class MicrophoneFailure extends Failure {
+  @override
+  String get message => 'Microphone permission was denied.';
+}
+
+class VoiceSetupFailure extends Failure {
+  VoiceSetupFailure({this.error});
+
+  final String? error;
+
+  @override
+  String get message => error ?? 'Voice mode could not start.';
+}
