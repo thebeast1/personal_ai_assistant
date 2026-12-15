@@ -18,9 +18,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/02_empty_chat.png" alt="Empty chat with suggestions, in Arabic" width="230" />
-  <img src="docs/screenshots/06_voice_reply.png" alt="Replying to a voice message" width="230" />
-  <img src="docs/screenshots/10_photo_reply.png" alt="Answering a question about a photo" width="230" />
+  <img src="docs/screenshots/14_empty_chat_new.png" alt="Empty chat with the menu button and suggestions" width="230" />
+  <img src="docs/screenshots/13_settings_drawer.png" alt="The settings drawer" width="230" />
+  <img src="docs/screenshots/15_read_aloud.png" alt="A reply with the read-aloud button under it" width="230" />
 </p>
 
 ---
@@ -59,6 +59,10 @@ speech models that run on the device too.
 
 ## Screenshots
 
+| Empty chat (new app bar) | Settings drawer | Read aloud button |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/14_empty_chat_new.png" width="200" /> | <img src="docs/screenshots/13_settings_drawer.png" width="200" /> | <img src="docs/screenshots/15_read_aloud.png" width="200" /> |
+
 | First-run download | Empty chat (RTL) | Streamed reply | Recording a voice message |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/01_download.png" width="200" /> | <img src="docs/screenshots/02_empty_chat.png" width="200" /> | <img src="docs/screenshots/03_text_reply.png" width="200" /> | <img src="docs/screenshots/04_recording.png" width="200" /> |
@@ -80,7 +84,8 @@ speech models that run on the device too.
 | <img src="assets/icon/app_icon.png" width="140" /> | <img src="assets/splash/splash.png" width="140" /> |
 
 > Screenshots are from real devices running the model on-device: an iPhone, plus an Android phone for
-> the download screen.
+> the download screen. The first row shows the current design; the older shots below still show the
+> earlier app bar, with its settings buttons before they moved into the drawer.
 
 ## Features
 
@@ -102,6 +107,11 @@ speech models that run on the device too.
   skills on, the **MCP servers** and the **notes**
   for the assistant. It slides in from the right in Arabic.
 - The app bar keeps only the menu button, the title and **Clear conversation**.
+
+<p>
+  <img src="docs/screenshots/13_settings_drawer.png" alt="Settings drawer: thinking mode, reading speed, language, theme and MCP servers" width="200" />
+  <img src="docs/screenshots/14_empty_chat_new.png" alt="Empty chat with the menu button in the app bar" width="200" />
+</p>
 
 ### 🧠 Thinking mode
 - A **Thinking mode switch** in the settings drawer turns thinking on or off. When it's on, Khadeja reasons
@@ -142,6 +152,10 @@ Each model downloads the first time it's used, with a progress ring on its butto
 - **Voice to text**: a recorded clip has a **Convert to text** button. **Whisper Tiny** (int8,
   ~41 MB) writes what was said into the message field, in the app's language (Arabic or English),
   so you can edit it before sending. Clips longer than 30 s are transcribed 30 s at a time.
+
+<p>
+  <img src="docs/screenshots/15_read_aloud.png" alt="A reply with copy, share, read-aloud and response-time under it" width="200" />
+</p>
 
 ### 🌍 English & Arabic
 - **Language choice** (English / العربية) in the settings drawer; it's **saved** and restored on next launch
