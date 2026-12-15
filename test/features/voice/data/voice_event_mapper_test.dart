@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
@@ -57,5 +58,14 @@ void main() {
       ]),
     ).toList();
     expect(text, ['Hel', 'lo']);
+  });
+
+  test('cancelling a quiet turn lets go of it', () async {
+    var released = false;
+    final turn = StreamController<VoiceEvent>(onCancel: () => released = true);
+    final sub = toVoiceTurnEvents(turn.stream).listen((_) {});
+    await Future<void>.delayed(Duration.zero);
+    await sub.cancel().timeout(const Duration(seconds: 1));
+    expect(released, isTrue);
   });
 }

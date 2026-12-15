@@ -5,28 +5,24 @@ import '../../domain/entities/voice_turn_event.dart';
 
 /// The package's [VoiceEvent]s as the domain's [VoiceTurnEvent]s. The
 /// transcript is dropped: Gemma hears the audio itself.
-Stream<VoiceTurnEvent> toVoiceTurnEvents(Stream<VoiceEvent> events) async* {
-  await for (final event in events) {
-    switch (event) {
-      case VoiceReplyTextEvent(:final chunk):
-        yield VoiceReplyText(chunk);
-      case VoiceReplyAudioEvent(:final pcm, :final sampleRate, :final isFinal):
-        yield VoiceReplyAudio(pcm, sampleRate: sampleRate, isFinal: isFinal);
-      case VoiceTurnCompleteEvent():
-        yield const VoiceTurnEnded(interrupted: false);
-      case VoiceTurnInterruptedEvent():
-        yield const VoiceTurnEnded(interrupted: true);
-      default:
-        break;
-    }
-  }
-}
+///
+/// Not generators: an `async*` cancelled inside `await for` only stops at its
+/// next `yield`, so cancelling a quiet turn would hang.
+Stream<VoiceTurnEvent> toVoiceTurnEvents(Stream<VoiceEvent> events) => events
+    .map<VoiceTurnEvent?>(
+      (event) => switch (event) {
+        VoiceReplyTextEvent(:final chunk) => VoiceReplyText(chunk),
+        VoiceReplyAudioEvent(:final pcm, :final sampleRate, :final isFinal) =>
+          VoiceReplyAudio(pcm, sampleRate: sampleRate, isFinal: isFinal),
+        VoiceTurnCompleteEvent() => const VoiceTurnEnded(interrupted: false),
+        VoiceTurnInterruptedEvent() => const VoiceTurnEnded(interrupted: true),
+        _ => null,
+      },
+    )
+    .where((event) => event != null)
+    .cast<VoiceTurnEvent>();
 
 /// The text of an agent's answer, as it streams. Tool calls are dropped.
-Stream<String> agentReplyText(Stream<AgentEvent> events) async* {
-  await for (final event in events) {
-    if (event case TextChunkEvent(:final text) when text.isNotEmpty) {
-      yield text;
-    }
-  }
-}
+Stream<String> agentReplyText(Stream<AgentEvent> events) => events
+    .where((event) => event is TextChunkEvent && event.text.isNotEmpty)
+    .map((event) => (event as TextChunkEvent).text);

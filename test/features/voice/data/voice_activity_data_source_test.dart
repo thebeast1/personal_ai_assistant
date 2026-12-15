@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter_edge_ai_speech/flutter_edge_ai_speech.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_ai_assistant/features/voice/data/data_sources/voice_activity_data_source.dart';
@@ -24,4 +27,21 @@ void main() {
       expect(values(end.pcm), [2, 3, 4, 5]);
     },
   );
+
+  test('cancelling while nobody speaks stops the microphone', () async {
+    var micStopped = false;
+    final mic = StreamController<Uint8List>(onCancel: () => micStopped = true);
+    final source = VoiceActivityDataSourceImpl(
+      // Silence: the detector reads the mic but reports nothing.
+      detectorFactory: () async =>
+          (Stream<Uint8List> pcm) => pcm.where((_) => false).cast<VadEvent>(),
+    );
+
+    final sub = source.listen(mic.stream).listen((_) {});
+    await Future<void>.delayed(Duration.zero);
+    mic.add(samples(0, 4));
+    await sub.cancel().timeout(const Duration(seconds: 1));
+
+    expect(micStopped, isTrue);
+  });
 }

@@ -29,29 +29,35 @@ class VoiceActivityDataSourceImpl implements VoiceActivityDataSource {
   static Future<VadDetect> _silero() async =>
       (await VoiceActivityDetector.create()).detect;
 
+  /// Not `async*`: a generator cancelled while it waits in `await for` only
+  /// stops at its next `yield`, and the detector yields nothing while the
+  /// user is silent, so the microphone would stay on.
   @override
-  Stream<VoiceActivity> listen(Stream<Uint8List> pcm) async* {
-    final VadDetect detect;
+  Stream<VoiceActivity> listen(Stream<Uint8List> pcm) =>
+      Stream.fromFuture(_loadDetector()).asyncExpand((detect) {
+        final buffer = UtteranceBuffer();
+        // The detector sees each chunk only after the buffer holds it, so
+        // every position it reports can be cut out.
+        final kept = pcm.map((chunk) {
+          buffer.add(chunk);
+          return chunk;
+        });
+        return detect(kept).map(
+          (event) => switch (event) {
+            VadSpeechStart() => const SpeechStarted(),
+            VadSpeechEnd(:final startSample, :final endSample) => SpeechEnded(
+              buffer.take(startSample, endSample),
+            ),
+          },
+        );
+      });
+
+  Future<VadDetect> _loadDetector() async {
     try {
-      detect = await (_detect ??= _detectorFactory());
+      return await (_detect ??= _detectorFactory());
     } on Object {
       _detect = null;
       rethrow;
-    }
-    final buffer = UtteranceBuffer();
-    // The detector sees each chunk only after the buffer holds it, so every
-    // position it reports can be cut out.
-    final kept = pcm.map((chunk) {
-      buffer.add(chunk);
-      return chunk;
-    });
-    await for (final event in detect(kept)) {
-      switch (event) {
-        case VadSpeechStart():
-          yield const SpeechStarted();
-        case VadSpeechEnd(:final startSample, :final endSample):
-          yield SpeechEnded(buffer.take(startSample, endSample));
-      }
     }
   }
 }
