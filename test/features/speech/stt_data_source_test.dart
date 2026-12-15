@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personal_ai_assistant/features/speech/data/pcm_wav.dart';
+import 'package:personal_ai_assistant/core/utils/pcm_wav.dart';
 import 'package:personal_ai_assistant/features/speech/data/stt_data_source.dart';
 
 Uint8List _seconds(num s) => Uint8List((s * 16000).round() * 2);
