@@ -27,6 +27,8 @@ import '../../features/app_settings/domain/use_cases/change_speech_rate_use_case
     as _i776;
 import '../../features/app_settings/domain/use_cases/change_theme_mode_use_case.dart'
     as _i142;
+import '../../features/app_settings/domain/use_cases/get_speech_rate_use_case.dart'
+    as _i846;
 import '../../features/app_settings/tool/change_language_tool.dart' as _i118;
 import '../../features/app_settings/tool/change_theme_tool.dart' as _i701;
 import '../../features/chat/data/data_sources/chat_data_source.dart' as _i665;
@@ -36,7 +38,7 @@ import '../../features/chat/domain/repositories/chat_repository.dart' as _i420;
 import '../../features/chat/domain/use_cases/clear_chat_use_case.dart' as _i417;
 import '../../features/chat/domain/use_cases/init_chat_use_case.dart' as _i15;
 import '../../features/chat/domain/use_cases/send_message_use_case.dart'
-    as _i461;
+    as _i462;
 import '../../features/chat/domain/use_cases/set_thinking_use_case.dart'
     as _i306;
 import '../../features/location/data/data_sources/location_data_source.dart'
@@ -56,6 +58,31 @@ import '../../features/speech/data/tts_data_source.dart' as _i1005;
 import '../../features/time/domain/use_cases/get_current_time_use_case.dart'
     as _i248;
 import '../../features/time/tool/get_current_time_tool.dart' as _i14;
+import '../../features/voice/data/data_sources/microphone_data_source.dart'
+    as _i466;
+import '../../features/voice/data/data_sources/voice_activity_data_source.dart'
+    as _i439;
+import '../../features/voice/data/data_sources/voice_session_data_source.dart'
+    as _i339;
+import '../../features/voice/data/data_sources/voice_settings_local_data_source.dart'
+    as _i24;
+import '../../features/voice/data/repositories/voice_repository_impl.dart'
+    as _i379;
+import '../../features/voice/domain/repositories/voice_repository.dart'
+    as _i103;
+import '../../features/voice/domain/use_cases/change_voice_mode_use_case.dart'
+    as _i605;
+import '../../features/voice/domain/use_cases/end_voice_session_use_case.dart'
+    as _i461;
+import '../../features/voice/domain/use_cases/get_voice_mode_use_case.dart'
+    as _i622;
+import '../../features/voice/domain/use_cases/interrupt_voice_turn_use_case.dart'
+    as _i341;
+import '../../features/voice/domain/use_cases/listen_use_case.dart' as _i425;
+import '../../features/voice/domain/use_cases/run_voice_turn_use_case.dart'
+    as _i904;
+import '../../features/voice/domain/use_cases/start_voice_session_use_case.dart'
+    as _i979;
 import '../../features/weather/data/data_sources/weather_remote_data_source.dart'
     as _i1054;
 import '../../features/weather/data/repositories/weather_repository_impl.dart'
@@ -98,7 +125,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => storageInjection.secureStorage,
     );
+    gh.lazySingleton<_i439.VoiceActivityDataSource>(
+      () => _i439.VoiceActivityDataSourceImpl(),
+    );
     gh.lazySingleton<_i1005.TtsDataSource>(() => _i1005.TtsDataSourceImpl());
+    gh.lazySingleton<_i466.MicrophoneDataSource>(
+      () => _i466.MicrophoneDataSourceImpl(),
+    );
     gh.lazySingleton<_i873.NetworkHelper>(() => _i1033.DioImpl());
     gh.factory<_i396.LocationDataSource>(() => _i396.LocationDataSourceImpl());
     gh.factory<_i14.GetCurrentTimeTool>(
@@ -116,6 +149,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i864.McpServersLocalDataSourceImpl(
         gh<_i460.SharedPreferencesWithCache>(),
         gh<_i558.FlutterSecureStorage>(),
+      ),
+    );
+    gh.lazySingleton<_i24.VoiceSettingsLocalDataSource>(
+      () => _i24.VoiceSettingsLocalDataSourceImpl(
+        gh<_i460.SharedPreferencesWithCache>(),
       ),
     );
     gh.lazySingleton<_i256.AppSettingsLocalDataSource>(
@@ -171,6 +209,11 @@ extension GetItInjectableX on _i174.GetIt {
         appSettingsRepository: gh<_i709.AppSettingsRepository>(),
       ),
     );
+    gh.factory<_i846.GetSpeechRateUseCase>(
+      () => _i846.GetSpeechRateUseCase(
+        appSettingsRepository: gh<_i709.AppSettingsRepository>(),
+      ),
+    );
     gh.factory<_i576.GetLocalWeatherUseCase>(
       () => _i576.GetLocalWeatherUseCase(
         getCurrentLocationUseCase: gh<_i31.GetCurrentLocationUseCase>(),
@@ -213,9 +256,56 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i41.McpHub>(),
       ),
     );
+    gh.lazySingleton<_i339.VoiceSessionDataSource>(
+      () => _i339.VoiceSessionDataSourceImpl(
+        tts: gh<_i1005.TtsDataSource>(),
+        toolRegistry: gh<_i258.ToolRegistry>(),
+      ),
+    );
     gh.lazySingleton<_i420.ChatRepository>(
       () =>
           _i504.ChatRepositoryImpl(chatDataSource: gh<_i665.ChatDataSource>()),
+    );
+    gh.lazySingleton<_i103.VoiceRepository>(
+      () => _i379.VoiceRepositoryImpl(
+        microphone: gh<_i466.MicrophoneDataSource>(),
+        voiceActivity: gh<_i439.VoiceActivityDataSource>(),
+        session: gh<_i339.VoiceSessionDataSource>(),
+        settings: gh<_i24.VoiceSettingsLocalDataSource>(),
+      ),
+    );
+    gh.factory<_i605.ChangeVoiceModeUseCase>(
+      () => _i605.ChangeVoiceModeUseCase(
+        voiceRepository: gh<_i103.VoiceRepository>(),
+      ),
+    );
+    gh.factory<_i461.EndVoiceSessionUseCase>(
+      () => _i461.EndVoiceSessionUseCase(
+        voiceRepository: gh<_i103.VoiceRepository>(),
+      ),
+    );
+    gh.factory<_i622.GetVoiceModeUseCase>(
+      () => _i622.GetVoiceModeUseCase(
+        voiceRepository: gh<_i103.VoiceRepository>(),
+      ),
+    );
+    gh.factory<_i341.InterruptVoiceTurnUseCase>(
+      () => _i341.InterruptVoiceTurnUseCase(
+        voiceRepository: gh<_i103.VoiceRepository>(),
+      ),
+    );
+    gh.factory<_i425.ListenUseCase>(
+      () => _i425.ListenUseCase(voiceRepository: gh<_i103.VoiceRepository>()),
+    );
+    gh.factory<_i904.RunVoiceTurnUseCase>(
+      () => _i904.RunVoiceTurnUseCase(
+        voiceRepository: gh<_i103.VoiceRepository>(),
+      ),
+    );
+    gh.factory<_i979.StartVoiceSessionUseCase>(
+      () => _i979.StartVoiceSessionUseCase(
+        voiceRepository: gh<_i103.VoiceRepository>(),
+      ),
     );
     gh.factory<_i417.ClearChatUseCase>(
       () => _i417.ClearChatUseCase(chatRepository: gh<_i420.ChatRepository>()),
@@ -223,9 +313,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i15.InitChatUseCase>(
       () => _i15.InitChatUseCase(chatRepository: gh<_i420.ChatRepository>()),
     );
-    gh.factory<_i461.SendMessageUseCase>(
+    gh.factory<_i462.SendMessageUseCase>(
       () =>
-          _i461.SendMessageUseCase(chatRepository: gh<_i420.ChatRepository>()),
+          _i462.SendMessageUseCase(chatRepository: gh<_i420.ChatRepository>()),
     );
     gh.factory<_i306.SetThinkingUseCase>(
       () =>

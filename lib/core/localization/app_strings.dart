@@ -149,6 +149,27 @@ class AppStrings {
 
   String get clear => _t('Clear', 'مسح');
 
+  // Voice mode
+  String get voiceMode => _t('Voice mode', 'الوضع الصوتي');
+  String get voiceConversation => _t('Conversation', 'محادثة');
+  String get voicePractice => _t('English practice', 'تمرين الإنجليزية');
+  String get voiceListening => _t('Listening…', 'أستمع إليك…');
+  String get voiceThinking => _t('Thinking…', 'أفكّر…');
+  String get voiceSpeaking => _t('Speaking…', 'أتحدّث…');
+  String get voiceStop => _t('Stop', 'إيقاف');
+  String get voiceEnd => _t('End', 'إنهاء');
+  String get voiceMicDenied => _t(
+    'Allow the microphone in Settings to use voice mode.',
+    'اسمح باستخدام الميكروفون من الإعدادات لاستخدام الوضع الصوتي.',
+  );
+  String get voiceFailed =>
+      _t("Voice mode couldn't start.", 'تعذّر بدء الوضع الصوتي.');
+  String get voiceTurnFailed => _t(
+    'Sorry, something went wrong. Try again.',
+    'عذرًا، حدث خطأ. حاول مرة أخرى.',
+  );
+  String get voiceRetry => _t('Try again', 'حاول مرة أخرى');
+
   // Empty chat
   String get emptyChatTitle =>
       _t("Hi, I'm $assistantName", 'مرحبًا، أنا $assistantName');

@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_ai_assistant/core/utils/wav_info.dart';
-import 'package:personal_ai_assistant/features/speech/data/pcm_wav.dart';
+import 'package:personal_ai_assistant/core/utils/pcm_wav.dart';
 
 void main() {
   test('pcmToWav makes a WAV the app can read back', () {

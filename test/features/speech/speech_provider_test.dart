@@ -1,3 +1,5 @@
+import 'package:flutter_edge_ai/flutter_edge_ai.dart' show SpeechSynthesizer;
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -6,6 +8,11 @@ import 'package:personal_ai_assistant/features/speech/data/tts_data_source.dart'
 import 'package:personal_ai_assistant/features/speech/presentation/provider/speech_provider.dart';
 
 class _FakeTts implements TtsDataSource {
+  @override
+  Future<SpeechSynthesizer> loadSynthesizer({
+    void Function(int percent)? onProgress,
+  }) => throw UnimplementedError();
+
   final requests = <String>[];
   Completer<Uint8List>? pending;
   Object? error;
