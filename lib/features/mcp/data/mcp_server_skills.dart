@@ -11,10 +11,12 @@ const mcpSkillPrefix = 'mcp-';
 /// tells it to call `run_mcp`.
 ///
 /// [notes] are the user's notes for the assistant, by server URL; a server's
-/// note goes into its skill.
+/// note goes into its skill. [onlyTools], also by URL, narrows a server's
+/// skill to those tools (see [mcpServerSkill]).
 List<Skill> mcpServerSkills(
   List<McpServerConfig> servers, {
   Map<String, String> notes = const {},
+  Map<String, Set<String>> onlyTools = const {},
 }) {
   final used = <String>{};
   return [
@@ -24,6 +26,7 @@ List<Skill> mcpServerSkills(
           server,
           name: _unique(mcpSkillName(server), used),
           note: notes[server.url],
+          onlyTools: onlyTools[server.url],
         ),
   ];
 }
@@ -51,16 +54,41 @@ String _unique(String name, Set<String> used) {
 
 /// The skill for one [server], listing only its enabled tools. [note] is the
 /// user's note for the assistant about this server, such as their username.
-Skill mcpServerSkill(McpServerConfig server, {String? name, String? note}) {
+///
+/// [onlyTools] narrows the instructions (what `loadSkill` returns) to those
+/// tools, picked for the request by `McpToolSelector`; the others are named
+/// in one line. The description keeps every tool: it is in the system
+/// prompt, which is fixed for the whole session.
+Skill mcpServerSkill(
+  McpServerConfig server, {
+  String? name,
+  String? note,
+  Set<String>? onlyTools,
+}) {
   final tools = [
     for (final tool in server.tools)
       if (tool.enabled) tool,
+  ];
+  final shown = onlyTools == null
+      ? tools
+      : [
+          for (final tool in tools)
+            if (onlyTools.contains(tool.name)) tool,
+        ];
+  final others = [
+    for (final tool in tools)
+      if (!shown.contains(tool)) tool.name,
   ];
   final title = server.name.trim().isNotEmpty ? server.name.trim() : server.url;
   return Skill(
     name: name ?? mcpSkillName(server),
     description: _description(title, tools),
-    instructions: _instructions(title, tools, note: note?.trim() ?? ''),
+    instructions: _instructions(
+      title,
+      shown,
+      note: note?.trim() ?? '',
+      others: others,
+    ),
     type: SkillType.mcp,
   );
 }
@@ -76,6 +104,7 @@ String _instructions(
   String title,
   List<McpTool> tools, {
   required String note,
+  List<String> others = const [],
 }) {
   final buffer = StringBuffer()
     ..writeln('# $title')
@@ -141,6 +170,15 @@ String _instructions(
       buffer.writeln('Arguments:');
       arguments.forEach(buffer.writeln);
     }
+  }
+  if (others.isNotEmpty) {
+    buffer
+      ..writeln()
+      ..writeln(
+        'These are the tools that best fit the request. The server also has: '
+        '${others.join(', ')}. If one of those fits better, call it with '
+        'the arguments its name suggests.',
+      );
   }
   buffer
     ..writeln()

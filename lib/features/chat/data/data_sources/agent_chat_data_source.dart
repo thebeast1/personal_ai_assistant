@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_edge_ai/engine.dart';
 import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
@@ -6,6 +9,8 @@ import '../../../../core/skills/agent_toolkit.dart';
 import '../../../../core/tools/tool_registry.dart';
 import '../../../../core/utils/app_constants.dart';
 import '../../../mcp/data/mcp_hub.dart';
+import '../../../mcp/data/mcp_server_skills.dart';
+import '../../../mcp/data/mcp_tool_selector.dart';
 import '../../domain/entities/chat_event.dart';
 import 'agent_event_mapper.dart';
 import 'chat_data_source.dart';
@@ -19,6 +24,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   AgentChatDataSourceImpl({
     required this.toolRegistry,
     this.mcpHub,
+    this.mcpToolSelector,
     AssetBundle? bundle,
   }) : _bundle = bundle ?? rootBundle;
 
@@ -26,6 +32,10 @@ class AgentChatDataSourceImpl implements ChatDataSource {
 
   /// The user's MCP servers. Null leaves MCP out.
   final McpHub? mcpHub;
+
+  /// Narrows a big MCP server's skill to the tools that fit each request.
+  /// Null lists every tool.
+  final McpToolSelector? mcpToolSelector;
   final AssetBundle _bundle;
 
   /// Reply length cap, same as the plain chat without thinking.
@@ -42,6 +52,12 @@ class AgentChatDataSourceImpl implements ChatDataSource {
 
   /// The MCP skills now in [_skills], so the next session can swap them.
   List<String> _mcpSkillNames = const [];
+
+  /// The user's previous message, so a short follow-up ("and tomorrow?")
+  /// is matched together with what it follows.
+  String _previousRequest = '';
+
+  bool _indexing = false;
 
   @override
   Future<void> init({required void Function(int percent) onProgress}) async {
@@ -67,17 +83,21 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   Future<List<Skill>> loadSkills() => loadAppSkills(_bundle);
 
   @override
-  Stream<ChatEvent> send({required Message message}) => agentToChatEvents(
-    _agent.ask(
-      message.text,
-      imageBytes: message.imageBytes,
-      audioBytes: message.audioBytes,
-    ),
-  );
+  Stream<ChatEvent> send({required Message message}) async* {
+    await _narrowMcpSkills(message.text);
+    yield* agentToChatEvents(
+      _agent.ask(
+        message.text,
+        imageBytes: message.imageBytes,
+        audioBytes: message.audioBytes,
+      ),
+    );
+  }
 
   @override
   Future<void> reset() async {
     await _agent.close();
+    _previousRequest = '';
     _agent = await _openSession();
   }
 
@@ -101,8 +121,72 @@ class AgentChatDataSourceImpl implements ChatDataSource {
     _mcpSkillNames = [for (final skill in skills) skill.name];
   }
 
+  /// Rebuilds each MCP skill in [_skills] for [text]: a server with more
+  /// tools than the selector shows lists only the closest ones when the
+  /// model loads its skill. Only the instructions change, so the session's
+  /// system prompt (built from the descriptions) stays valid.
+  Future<void> _narrowMcpSkills(String text) async {
+    final hub = mcpHub;
+    final selector = mcpToolSelector;
+    if (hub == null || selector == null || _mcpSkillNames.isEmpty) return;
+    _indexMcpTools();
+    final request = [
+      _previousRequest,
+      text,
+    ].where((t) => t.trim().isNotEmpty).join('\n');
+    if (text.trim().isNotEmpty) _previousRequest = text;
+
+    final picks = <String, Set<String>>{};
+    if (request.isNotEmpty) {
+      for (final server in hub.servers) {
+        if (!server.enabled) continue;
+        final picked = await selector.pick(
+          _enabledTools(server),
+          request: request,
+        );
+        if (picked != null) picks[server.url] = picked;
+      }
+    }
+    // Rebuilt even with no picks, so the last request's narrowing is undone.
+    final names = _mcpSkillNames.toSet();
+    for (final skill in mcpServerSkills(
+      hub.servers,
+      notes: hub.notes,
+      onlyTools: picks,
+    )) {
+      if (names.contains(skill.name)) _skills.add(skill, selected: true);
+    }
+  }
+
+  /// Embeds, in the background, the tools of every server too big to list
+  /// in full. Until it ends those servers list all their tools.
+  void _indexMcpTools() {
+    final hub = mcpHub;
+    final selector = mcpToolSelector;
+    if (hub == null || selector == null || _indexing) return;
+    final tools = [
+      for (final server in hub.servers)
+        if (server.enabled && selector.needsSelection(_enabledTools(server)))
+          ..._enabledTools(server),
+    ];
+    if (tools.isEmpty) return;
+    _indexing = true;
+    unawaited(
+      selector
+          .index(tools)
+          .catchError((Object e) => debugPrint('MCP tool indexing failed: $e'))
+          .whenComplete(() => _indexing = false),
+    );
+  }
+
+  static List<McpTool> _enabledTools(McpServerConfig server) => [
+    for (final tool in server.tools)
+      if (tool.enabled) tool,
+  ];
+
   Future<AgentSession> _openSession() {
     _syncMcpSkills();
+    _indexMcpTools();
     return AgentSession.fromModel(
       _model,
       registry: _skills,
