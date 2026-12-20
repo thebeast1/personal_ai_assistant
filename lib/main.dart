@@ -20,6 +20,9 @@ Future<void> main() async {
     ttsBackends: const [LiteRtTtsBackend()],
     // On-device speech-to-text for voice recordings (Whisper, ar/en).
     sttBackends: const [LiteRtSttBackend()],
+    // On-device embeddings (EmbeddingGemma 2), to pick the MCP tools that
+    // fit a request by meaning. Downloaded only when a server needs it.
+    embeddingBackends: const [LiteRtEmbeddingBackend()],
   );
   await configureInjection();
 

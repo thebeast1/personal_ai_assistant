@@ -127,6 +127,25 @@ void main() {
       expect(skill.instructions, isNot(contains('factory_reset')));
     });
 
+    test('onlyTools narrows the instructions but not the description', () {
+      final narrowed = mcpServerSkill(home, onlyTools: {'get_status'});
+
+      // The description is in the system prompt: it must not change.
+      expect(narrowed.description, skill.description);
+      expect(narrowed.instructions, contains('### get_status'));
+      expect(narrowed.instructions, isNot(contains('### turn_on_light')));
+      expect(narrowed.instructions, contains('turn_on_light'));
+    });
+
+    test('mcpServerSkills narrows each server by its URL', () {
+      final skills = mcpServerSkills(
+        [home],
+        onlyTools: {home.url: {'turn_on_light'}},
+      );
+
+      expect(skills.single.instructions, isNot(contains('### get_status')));
+    });
+
     test('describes each argument from the input schema', () {
       expect(
         skill.instructions,
