@@ -93,6 +93,7 @@ flutter:
     - assets/skills/prayer-times/
     - assets/skills/prayer-times/scripts/
     - assets/skills/weather/
+    - assets/skills/app-settings/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
