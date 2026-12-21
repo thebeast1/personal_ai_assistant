@@ -9,7 +9,7 @@ import 'tool_intent_bridge.dart';
 
 /// Every skill folder under `assets/skills/`. Each one is also listed in
 /// pubspec.yaml.
-const appSkillNames = ['current-time', 'prayer-times'];
+const appSkillNames = ['current-time', 'prayer-times', 'weather'];
 
 /// Reads and parses every skill in [appSkillNames]. Throws a [StateError] when
 /// a SKILL.md names a different skill than its folder.

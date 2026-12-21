@@ -87,11 +87,12 @@ flutter:
   uses-material-design: true
 
   # Agent skills (SKILL.md), one folder each: asset folders are not recursive.
-  # A new skill also goes in AgentChatDataSourceImpl.skillNames.
+  # A new skill also goes in appSkillNames (lib/core/skills/agent_toolkit.dart).
   assets:
     - assets/skills/current-time/
     - assets/skills/prayer-times/
     - assets/skills/prayer-times/scripts/
+    - assets/skills/weather/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
