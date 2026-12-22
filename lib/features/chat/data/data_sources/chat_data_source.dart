@@ -2,11 +2,18 @@ import 'package:flutter_edge_ai/engine.dart';
 
 import '../../../../core/tools/tool_registry.dart';
 import '../../../../core/utils/app_constants.dart';
+import '../../../model_choice/data/active_model.dart';
+import '../../../model_choice/domain/enums/answer_source.dart';
 import '../../domain/entities/chat_event.dart';
 import 'tool_loop.dart';
 
 abstract class ChatDataSource {
-  Future<void> init({required void Function(int percent) onProgress});
+  /// Opens a new chat on [source]'s model. Called again to switch models; a
+  /// start still running is stopped first.
+  Future<void> init({
+    required AnswerSource source,
+    required void Function(int percent) onProgress,
+  });
 
   Stream<ChatEvent> send({required Message message});
 
@@ -17,12 +24,32 @@ abstract class ChatDataSource {
   Future<void> setThinking({required bool enabled});
 }
 
+/// Runs one start at a time. A new one cancels all those before it, running
+/// or still waiting, and starts when they have ended, so two models never open
+/// together.
+class StartQueue {
+  Future<void> _last = Future.value();
+  CancelToken? _token;
+
+  Future<void> run(Future<void> Function(CancelToken cancelToken) start) {
+    _token?.cancel('Another start replaced it');
+    final token = _token = CancelToken();
+    final run = _last.then((_) {
+      token.throwIfCancelled();
+      return start(token);
+    });
+    _last = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+}
+
 /// The plain chat: Gemma calls the app's tools directly. A singleton (see
 /// `ChatInjection`): it holds the loaded model and the open chat.
 class ChatDataSourceImpl implements ChatDataSource {
-  ChatDataSourceImpl({required this.toolRegistry});
+  ChatDataSourceImpl({required this.toolRegistry, required this.activeModel});
 
   final ToolRegistry toolRegistry;
+  final ActiveModel activeModel;
 
   /// Safety cap on model ↔ tool round-trips for one reply.
   static const _kMaxToolTurns = 4;
@@ -32,27 +59,28 @@ class ChatDataSourceImpl implements ChatDataSource {
   static const _kMaxOutputTokens = 1024;
   static const _kMaxOutputTokensThinking = 2048;
 
-  late InferenceModel _model;
-  late InferenceChat _chat;
+  final _starts = StartQueue();
+  InferenceChat? _open;
+  InferenceChat get _chat =>
+      _open ?? (throw StateError('The chat is not open.'));
+  set _chat(InferenceChat value) => _open = value;
   bool _thinkingEnabled = false;
 
   @override
-  Future<void> init({required void Function(int percent) onProgress}) async {
-    await FlutterEdgeAi.installModel(
-          modelType: ModelType.gemma4,
-          fileType: ModelFileType.litertlm,
-        )
-        .fromNetwork(AppConstants.gemmaURL, foreground: true)
-        .withProgress(onProgress)
-        .install();
-
-    _model = await FlutterEdgeAi.getActiveModel(
-      supportImage: true,
-      supportAudio: true,
-      maxTokens: 4096, // context window: prompt + history + reply
+  Future<void> init({
+    required AnswerSource source,
+    required void Function(int percent) onProgress,
+  }) => _starts.run((cancelToken) async {
+    await _open?.close();
+    _open = null;
+    _thinkingEnabled = false;
+    await activeModel.open(
+      source,
+      onProgress: onProgress,
+      cancelToken: cancelToken,
     );
     _chat = await _openChat();
-  }
+  });
 
   @override
   Stream<ChatEvent> send({required Message message}) async* {
@@ -101,7 +129,7 @@ class ChatDataSourceImpl implements ChatDataSource {
   /// TODO:: add swtich in the app to enable using tools or not.
   Future<InferenceChat> _openChat() {
     final tools = toolRegistry.definitions;
-    return _model.openChat(
+    return activeModel.model.openChat(
       supportImage: true,
       supportAudio: true,
       temperature: 1.0,
@@ -112,7 +140,9 @@ class ChatDataSourceImpl implements ChatDataSource {
           : _kMaxOutputTokens,
       enableThinking: _thinkingEnabled,
       modelType: ModelType.gemma4,
-      systemInstruction: AppConstants.systemInstruction,
+      systemInstruction: activeModel.isCloud
+          ? AppConstants.forCloud(AppConstants.systemInstruction)
+          : AppConstants.systemInstruction,
       tools: tools,
       supportsFunctionCalls: tools.isNotEmpty,
     );

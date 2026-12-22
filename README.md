@@ -5,8 +5,8 @@
 <h1 align="center">Khadeja · خديچة</h1>
 
 <p align="center">
-  A private AI chat assistant that runs <b>entirely on your phone</b>.<br/>
-  Powered by Google's <b>Gemma 4 E2B</b> through LiteRT-LM — no server, no account. Chats never leave the device; only tools like weather go online.
+  An AI chat assistant that runs <b>on your phone</b> or <b>in the cloud</b> — your choice.<br/>
+  On the phone, Google's <b>Gemma 4 E2B</b> answers through LiteRT-LM and chats never leave the device; only tools like weather go online. In the cloud, Gemini answers through Firebase AI and nothing needs downloading first.
 </p>
 
 <p align="center">
@@ -45,10 +45,11 @@
 
 ## What it does
 
-Khadeja is a Flutter chat app for Android and iOS. On first launch it downloads the
-**Gemma 4 E2B (instruction-tuned)** model once, then every conversation runs **locally on the
-device** with [`flutter_edge_ai`](https://pub.dev/packages/flutter_edge_ai) and the
-LiteRT-LM engine. After the download, chatting works **fully offline**. She can also call
+Khadeja is a Flutter chat app for Android and iOS. On first launch you choose
+where answers come from. **On this phone** downloads the **Gemma 4 E2B (instruction-tuned)**
+model once, then every conversation runs **locally on the device** with [`flutter_edge_ai`](https://pub.dev/packages/flutter_edge_ai) and the
+LiteRT-LM engine. After the download, chatting works **fully offline**. **Cloud** downloads
+no chat model: messages go to **Gemini** through Firebase AI. Either way, she can also call
 **tools**: ask about the weather and she looks it up (this one needs internet), ask the time,
 or ask her to switch the app's language or to dark mode.
 
@@ -213,7 +214,16 @@ English. Everything runs on the device.
   theme are saved and kept after a restart.
 - Errors (no internet, unknown city) come back to Gemma, which explains them in the chat.
 
+### ☁️ On this phone or in the cloud
+- The first launch asks; the settings drawer switches later. Nothing large downloads until you
+  pick **On this phone**.
+- Skills, tools, MCP servers, photos, recordings and voice mode work with both.
+- Switching starts a new conversation, so a chat held on the phone is never sent to the cloud.
+- On Firebase's free plan Google may use cloud messages to improve its products, and people may
+  review them. The app says so before you choose.
+
 ### 📥 First-run model download
+- Only for **On this phone**, and you can leave it for the cloud halfway.
 - One-time download screen with an animated **progress ring**, status text and a progress bar.
 
 ### 🎨 Branding
@@ -243,8 +253,9 @@ flowchart LR
 
 1. **Startup** — `main()` initializes `flutter_edge_ai` with the LiteRT-LM engine and loads the
    saved language before the first frame (the native splash covers this).
-2. **Model install** — `ChatProvider.init()` downloads the `.litertlm` file from Hugging Face
-   (once), loads it with image and audio support, and opens a chat session with the system prompt.
+2. **Model** — `ChatProvider.init()` opens the model the user chose through `ActiveModel`: Gemma,
+   downloaded once from Hugging Face as a `.litertlm` file, or `CloudInferenceModel`, which puts
+   Gemini behind the same `flutter_edge_ai` interface. The rest of the app doesn't know which.
 3. **Sending** — the composer builds a `Message` (text + optional image/audio bytes) and
    `ChatProvider.send()` adds it to the session.
 4. **Streaming** — tokens from `generateChatResponseAsync()` are appended to a `StringBuffer`;
@@ -314,7 +325,8 @@ The full design is in [`docs/ai-tools-architecture-design/architecture-design.md
 | Area | Package |
 |---|---|
 | On-device inference | [`flutter_edge_ai`](https://pub.dev/packages/flutter_edge_ai), [`flutter_edge_ai_litertlm`](https://pub.dev/packages/flutter_edge_ai_litertlm) |
-| Model | [`litert-community/gemma-4-E2B-it-litert-lm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) |
+| Cloud model | [`firebase_ai`](https://pub.dev/packages/firebase_ai) (Gemini), [`firebase_app_check`](https://pub.dev/packages/firebase_app_check) |
+| On-device model | [`litert-community/gemma-4-E2B-it-litert-lm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) |
 | On-device speech | [`flutter_edge_ai_speech`](https://pub.dev/packages/flutter_edge_ai_speech): Inflect-Nano-v2 (read aloud), Whisper Tiny int8 (voice to text) |
 | Audio playback | [`audioplayers`](https://pub.dev/packages/audioplayers) |
 | Screen on during voice mode | [`wakelock_plus`](https://pub.dev/packages/wakelock_plus) |
@@ -348,8 +360,25 @@ flutter pub get
 flutter run
 ```
 
-On first launch the app downloads the Gemma 4 E2B model (a few GB), so use Wi-Fi. After that it
-chatting works offline.
+On first launch, choose **On this phone** (downloads a few GB, so use Wi-Fi; then it works
+offline) or **Cloud**.
+
+### Cloud model in debug builds
+
+Firebase only answers apps it can verify (App Check). A debug build needs a debug token,
+registered in the Firebase console under *App Check → Apps → Manage debug tokens*. Keep it in
+`app_check.debug.json` (git-ignored) and run with it:
+
+```json
+{"APP_CHECK_DEBUG_TOKEN": "your-token"}
+```
+
+```bash
+flutter run --dart-define-from-file=app_check.debug.json
+```
+
+Release builds use Play Integrity on Android and App Attest or DeviceCheck on iOS. Both apps must
+be registered for those in App Check first. The cloud model needs Google services on Android.
 
 ## Platform setup
 
@@ -385,6 +414,7 @@ Already configured in this repo — listed here for reference.
 | What | Where |
 |---|---|
 | Model download URL | `AppConstants.gemmaURL` |
+| Cloud model | `AppConstants.cloudModel` |
 | Assistant name | `AppConstants.assistantNameEn` / `assistantNameAr` |
 | System prompt | `AppConstants.systemInstruction` |
 | Context window / reply length | `maxTokens` / `maxOutputTokens` in `ChatDataSource` |

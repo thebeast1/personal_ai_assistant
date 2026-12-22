@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/app_settings/data/data_sources/app_settings_local_data_source.dart';
 import '../../features/mcp/data/data_sources/mcp_servers_local_data_source.dart';
+import '../../features/model_choice/data/answer_source_repository_impl.dart';
 import '../../features/voice/data/data_sources/voice_settings_local_data_source.dart';
 
 /// Every key the app reads or writes in SharedPreferences. Reading one that's
@@ -17,6 +18,7 @@ const prefsKeys = {
   McpServersLocalDataSourceImpl.serversKey,
   McpServersLocalDataSourceImpl.notesKey,
   VoiceSettingsLocalDataSourceImpl.voiceModeKey,
+  AnswerSourceRepositoryImpl.answerSourceKey,
 };
 
 /// Loaded once before `runApp`, so the first frame already uses the saved

@@ -9,6 +9,9 @@ import 'package:personal_ai_assistant/features/chat/presentation/widgets/loading
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/settings_drawer.dart';
 import 'package:personal_ai_assistant/features/mcp/data/mcp_hub.dart';
 import 'package:personal_ai_assistant/features/mcp/presentation/mcp_notes_sheet.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/enums/answer_source.dart';
+import 'package:personal_ai_assistant/features/model_choice/presentation/widgets/model_choice_view.dart';
+import 'package:personal_ai_assistant/features/model_choice/presentation/widgets/switch_source_dialog.dart';
 import 'package:provider/provider.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -102,17 +105,51 @@ class _ChatScreenState extends State<ChatScreen> {
             : null,
       ),
       body: SafeArea(
-        child: Selector<ChatProvider, (bool, int)>(
-          selector: (_, p) => (p.isInitializing, p.installProgress),
+        child: Selector<ChatProvider, (bool, bool, bool, int, AnswerSource?)>(
+          selector: (_, p) => (
+            p.needsSource,
+            p.startFailed,
+            p.isInitializing,
+            p.installProgress,
+            p.source,
+          ),
           builder: (context, data, _) {
-            final (loading, percent) = data;
-            if (loading) return LoadingWidget(percent: percent);
-            return ChatWidget();
+            final (needsSource, failed, loading, percent, source) = data;
+            final choose = context.read<ChatProvider>().chooseSource;
+            if (needsSource) return ModelChoiceView(onChoose: choose);
+            if (failed && source != null) {
+              return StartFailedView(source: source, onChoose: choose);
+            }
+            if (!loading) return const ChatWidget();
+            if (source == AnswerSource.cloud) return const _GettingReady();
+            return LoadingWidget(
+              percent: percent,
+              onUseCloud: source == null
+                  ? null
+                  : () => confirmAndSwitchSource(context, AnswerSource.cloud),
+            );
           },
         ),
       ),
     );
   }
+}
+
+/// While the cloud model starts: a moment, with nothing to download.
+class _GettingReady extends StatelessWidget {
+  const _GettingReady();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 16,
+      children: [
+        const CircularProgressIndicator(),
+        Text(AppStrings.of(context).gettingReady),
+      ],
+    ),
+  );
 }
 
 /// Clears the conversation after the user confirms. Disabled while there's

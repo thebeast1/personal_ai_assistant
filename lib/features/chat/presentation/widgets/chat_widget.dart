@@ -9,6 +9,8 @@ import 'package:personal_ai_assistant/features/chat/presentation/widgets/chat_in
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/empty_chat_widget.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/message_skeleton.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/cloud_model_exception.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/enums/answer_source.dart';
 import 'package:provider/provider.dart';
 
 class ChatWidget extends StatelessWidget {
@@ -39,6 +41,8 @@ class _ChatListWidget extends StatelessWidget {
         if (chatList.isEmpty && !isGenerating) {
           return Expanded(
             child: EmptyChatWidget(
+              isCloud:
+                  context.read<ChatProvider>().source == AnswerSource.cloud,
               onSuggest: (text) {
                 context.read<ChatProvider>().send(
                   Message.text(text: text, isUser: true),
@@ -66,7 +70,7 @@ class _ChatListWidget extends StatelessWidget {
                   ),
                 ToolResultEntry(:final toolName, :final data) =>
                   _ToolResultCard(toolName: toolName, data: data),
-                NoReplyEntry() => const _NoReplyNotice(),
+                NoReplyEntry(:final cloudError) => _NoReplyNotice(cloudError),
               };
             },
           ),
@@ -108,7 +112,17 @@ class _DraftReply extends StatelessWidget {
 /// assistant's bubbles. Nothing when the tool has no card.
 /// In place of a reply that never came.
 class _NoReplyNotice extends StatelessWidget {
-  const _NoReplyNotice();
+  const _NoReplyNotice(this.cloudError);
+
+  final CloudErrorKind? cloudError;
+
+  String _text(AppStrings strings) => switch (cloudError) {
+    CloudErrorKind.offline => strings.cloudOffline,
+    CloudErrorKind.limitReached => strings.cloudLimitReached,
+    CloudErrorKind.notVerified => strings.cloudNotVerified,
+    CloudErrorKind.other => strings.cloudFailed,
+    null => strings.noReply,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +135,7 @@ class _NoReplyNotice extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              AppStrings.of(context).noReply,
+              _text(AppStrings.of(context)),
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
           ),

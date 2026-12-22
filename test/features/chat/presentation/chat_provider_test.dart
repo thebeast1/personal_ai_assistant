@@ -13,6 +13,8 @@ import 'package:personal_ai_assistant/features/chat/domain/use_cases/init_chat_u
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/send_message_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/set_thinking_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/enums/answer_source.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/repositories/answer_source_repository.dart';
 
 class _MockInitChat extends Mock implements InitChatUseCase {}
 
@@ -21,6 +23,11 @@ class _MockSendMessage extends Mock implements SendMessageUseCase {}
 class _MockClearChat extends Mock implements ClearChatUseCase {}
 
 class _MockSetThinking extends Mock implements SetThinkingUseCase {}
+
+class _OnDevice extends Fake implements AnswerSourceRepository {
+  @override
+  Future<AnswerSource?> resolve() async => AnswerSource.onDevice;
+}
 
 void main() {
   late _MockInitChat initChat;
@@ -33,7 +40,9 @@ void main() {
   setUpAll(() {
     registerFallbackValue(Message.text(text: '', isUser: true));
     registerFallbackValue(const NoParams());
-    registerFallbackValue(InitChatParams(onProgress: (_) {}));
+    registerFallbackValue(
+      InitChatParams(source: AnswerSource.cloud, onProgress: (_) {}),
+    );
   });
 
   setUp(() {
@@ -46,6 +55,7 @@ void main() {
       sendMessageUseCase: sendMessage,
       clearChatUseCase: clearChat,
       setThinkingUseCase: setThinking,
+      answerSources: _OnDevice(),
     );
   });
 
