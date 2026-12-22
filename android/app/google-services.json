@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "880589857314",
+    "project_id": "khadeja-ai-assistant",
+    "storage_bucket": "khadeja-ai-assistant.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:880589857314:android:f612654e2bd5aea301607b",
+        "android_client_info": {
+          "package_name": "com.thebeast1.khadeja"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAoynfYbGcJ50L1qGgvmDlDE_BvQcZ1918"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

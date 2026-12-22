@@ -61,7 +61,6 @@ Important: LiteRT-LM needs a **real file path**, not a Flutter asset. The model 
 - Reference speed from the model page: iPhone 17 Pro GPU ≈ 56 tok/s decode. Older iPhones will be much slower.
 
 ### Hard rules
-- ❌ **No dependency on Google Play Services**: no Firebase (FCM, Crashlytics, Analytics), no Google Sign-In, no Play Asset Delivery, no Play Integrity, no Android AI Core / Gemini Nano.
 - ✅ `minSdkVersion` must be **≤ 29 (Android 10)** — **verify** the chosen LiteRT-LM package supports this; if not, report it before continuing.
 - ✅ Every feature must work on **both Android and iOS**. Platform-specific code goes behind an interface; no feature is "done" until tested on both.
 - ✅ Never ship the Tavily API key inside a release build (see Phase 5).
@@ -139,7 +138,6 @@ class SearchResult { final String title; final String url; final String snippet;
   - any extra iOS build steps (CocoaPods / Swift Package Manager / Bazel) — prefer packages with no local native build step
   - streaming support
   - CPU and GPU backend selection on both platforms
-  - no Google Play Services dependency (inspect its Gradle dependencies)
 - Write a short `docs/decisions.md` with the chosen package, per-platform support table, and why.
 
 **Done when:** project builds an empty **APK and iOS app** (runs on a real iPhone), and `docs/decisions.md` exists with the choice and any risks.
