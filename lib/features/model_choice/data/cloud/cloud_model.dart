@@ -101,17 +101,22 @@ GeminiStream firebaseGemini(SessionRequest request) {
   return model.generateContentStream;
 }
 
+const _debugToken = bool.hasEnvironment('APP_CHECK_DEBUG_TOKEN')
+    ? String.fromEnvironment('APP_CHECK_DEBUG_TOKEN')
+    : null;
+
 /// Lets Firebase check that requests come from this app; Firebase AI refuses
 /// the rest. Called when the cloud model is first opened, so nobody who stays
 /// on the phone's model contacts it.
 ///
-/// Debug builds print a token to register in the Firebase console, under
-/// App Check > Apps > Manage debug tokens.
+/// Debug builds use a token registered in the Firebase console (App Check >
+/// Apps > Manage debug tokens): the one in APP_CHECK_DEBUG_TOKEN
+/// (`--dart-define`), else a new one that is printed to the device's log.
 Future<void> activateAppCheck() => FirebaseAppCheck.instance.activate(
   providerAndroid: kDebugMode
-      ? const AndroidDebugProvider()
+      ? const AndroidDebugProvider(debugToken: _debugToken)
       : const AndroidPlayIntegrityProvider(),
   providerApple: kDebugMode
-      ? const AppleDebugProvider()
+      ? const AppleDebugProvider(debugToken: _debugToken)
       : const AppleAppAttestWithDeviceCheckFallbackProvider(),
 );

@@ -4,7 +4,7 @@ import 'package:firebase_ai/firebase_ai.dart' as fb;
 import 'package:flutter_edge_ai/engine.dart';
 
 import 'cloud_converters.dart';
-import 'cloud_model_exception.dart';
+import 'cloud_errors.dart';
 
 /// Sends a whole conversation to Gemini and streams the answer.
 typedef GeminiStream = Stream<fb.GenerateContentResponse> Function(
@@ -94,7 +94,7 @@ final class CloudSession extends InferenceModelSession
           parts.whereType<fb.FunctionCall>(),
         );
       }
-      if (error != null) output.addError(CloudModelException.from(error));
+      if (error != null) output.addError(toCloudException(error));
       unawaited(output.close());
       _generation = null;
       _output = null;

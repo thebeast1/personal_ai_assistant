@@ -16,7 +16,7 @@ voice mode run on it unchanged. `ChatProvider` drives the choice, download and s
 
 - Nothing large downloads until the user picks "On this phone".
 - A phone conversation is never sent to the cloud: a switch starts a new conversation.
-- `model_source` must be in `prefsKeys` (`storage_injection.dart`).
+- `answer_source` must be in `prefsKeys` (`storage_injection.dart`).
 - Cloud model: `gemini-3.8-flash`, in `AppConstants`.
 - All new text in English and Arabic.
 - No debug App Check token in the code.
@@ -58,10 +58,10 @@ voice mode run on it unchanged. `ChatProvider` drives the choice, download and s
 **Files:** create `lib/features/model_choice/domain/{enums/model_source,repositories/model_source_repository}.dart`, `lib/features/model_choice/data/{model_source_repository_impl,active_model}.dart`; modify `storage_injection.dart`, `injection.dart`, `agent_chat_data_source.dart`, `chat_data_source.dart`, `chat_repository*.dart`, `init_chat_params.dart`, `voice_session_data_source.dart`, `voice_prompts.dart`, `app_constants.dart`
 
 **Produces:**
-- `enum ModelSource { onDevice, cloud }` with `static ModelSource? parse(String?)`
-- `ModelSourceRepository { Future<ModelSource?> resolve(); Future<bool> isLocalModelInstalled(); Future<void> save(ModelSource) }`
-- `ActiveModel { ModelSource? source; InferenceModel get model; Future<InferenceModel> open(ModelSource, {onProgress}); void cancelDownload(); }`
-- `InitChatParams({required ModelSource source, required onProgress})`
+- `enum AnswerSource { onDevice, cloud }` with `static AnswerSource? parse(String?)`
+- `ModelSourceRepository { Future<AnswerSource?> resolve(); Future<bool> isLocalModelInstalled(); Future<void> save(AnswerSource) }`
+- `ActiveModel { AnswerSource? source; InferenceModel get model; Future<InferenceModel> open(AnswerSource, {onProgress}); void cancelDownload(); }`
+- `InitChatParams({required AnswerSource source, required onProgress})`
 
 - [ ] Tests: saved wins; installed without a saved choice is `onDevice`; neither is `null`;
   key in `prefsKeys`; prompts claim privacy only on the phone.
@@ -71,7 +71,7 @@ voice mode run on it unchanged. `ChatProvider` drives the choice, download and s
 
 **Files:** modify `chat_provider.dart`, `chat_entry.dart`, `chat_screen.dart`, `chat_widget.dart`, `loading_widget.dart`, `empty_chat_widget.dart`, `settings_drawer.dart`, `app_strings.dart`; create `lib/features/model_choice/presentation/widgets/model_choice_view.dart`
 
-**Produces:** on `ChatProvider`: `ModelSource? source`, `bool needsModelChoice`, `bool startFailed`, `Future<void> chooseSource(ModelSource)`, `Future<bool> isLocalModelInstalled()`
+**Produces:** on `ChatProvider`: `AnswerSource? source`, `bool needsModelChoice`, `bool startFailed`, `Future<void> chooseSource(AnswerSource)`, `Future<bool> isLocalModelInstalled()`
 
 - [ ] Provider tests: no choice shows the choice and starts nothing; choosing starts that
   source; switching clears the chat; failure sets `startFailed`; a late result from an

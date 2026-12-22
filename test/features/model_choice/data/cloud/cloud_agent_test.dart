@@ -7,7 +7,7 @@ import 'package:personal_ai_assistant/features/chat/data/data_sources/agent_even
 import 'package:personal_ai_assistant/features/chat/domain/entities/chat_event.dart';
 import 'package:personal_ai_assistant/features/model_choice/data/cloud/cloud_converters.dart';
 import 'package:personal_ai_assistant/features/model_choice/data/cloud/cloud_model.dart';
-import 'package:personal_ai_assistant/features/model_choice/data/cloud/cloud_model_exception.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/cloud_model_exception.dart';
 
 import 'fake_gemini.dart';
 

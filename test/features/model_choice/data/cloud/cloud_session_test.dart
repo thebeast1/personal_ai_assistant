@@ -6,7 +6,8 @@ import 'dart:typed_data';
 import 'package:firebase_ai/firebase_ai.dart' as fb;
 import 'package:flutter_edge_ai/engine.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personal_ai_assistant/features/model_choice/data/cloud/cloud_model_exception.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/cloud_model_exception.dart';
+import 'package:personal_ai_assistant/features/model_choice/data/cloud/cloud_errors.dart';
 import 'package:personal_ai_assistant/features/model_choice/data/cloud/cloud_session.dart';
 
 import 'fake_gemini.dart';
@@ -170,7 +171,7 @@ void main() {
   });
 
   test('errors are sorted by what the user can do about them', () {
-    CloudErrorKind kind(Object error) => CloudModelException.from(error).kind;
+    CloudErrorKind kind(Object error) => toCloudException(error).kind;
     expect(kind(const SocketException('x')), CloudErrorKind.offline);
     expect(kind(TimeoutException('x')), CloudErrorKind.offline);
     expect(kind(fb.QuotaExceeded('x')), CloudErrorKind.limitReached);

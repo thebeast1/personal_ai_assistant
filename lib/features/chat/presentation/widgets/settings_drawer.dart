@@ -5,9 +5,11 @@ import 'package:personal_ai_assistant/features/app_settings/domain/enums/app_the
 import 'package:personal_ai_assistant/features/app_settings/domain/enums/speech_rate.dart';
 import 'package:personal_ai_assistant/features/app_settings/presentation/provider/app_settings_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/enums/answer_source.dart';
+import 'package:personal_ai_assistant/features/model_choice/presentation/widgets/switch_source_dialog.dart';
 import 'package:provider/provider.dart';
 
-/// The side menu with the app's settings: thinking mode, reading speed,
+/// The side menu with the app's settings: where answers come from, thinking mode, reading speed,
 /// language, theme and (when given) the MCP servers and notes. Opens from the
 /// start side, so it comes from the right in Arabic.
 class SettingsDrawer extends StatelessWidget {
@@ -40,6 +42,8 @@ class SettingsDrawer extends StatelessWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(24, 16, 16, 16),
               child: Text(strings.settings, style: text.titleLarge),
             ),
+            const _AnswerSourceSection(),
+            const Divider(),
             const _ThinkingTile(),
             if (settings != null) ...[
               const Divider(),
@@ -128,6 +132,56 @@ class SettingsDrawer extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// On this phone or the cloud. Hidden until the first choice, which the chat
+/// screen asks for; disabled while a reply is generating.
+class _AnswerSourceSection extends StatelessWidget {
+  const _AnswerSourceSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final (source, canChange) = context
+        .select<ChatProvider, (AnswerSource?, bool)>(
+          (p) => (p.source, p.canChangeSource),
+        );
+    if (source == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(strings.answersFrom),
+        _Padded(
+          SegmentedButton<AnswerSource>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: AnswerSource.onDevice,
+                icon: const Icon(Icons.phone_android_rounded),
+                label: Text(strings.onThisPhone),
+              ),
+              ButtonSegment(
+                value: AnswerSource.cloud,
+                icon: const Icon(Icons.cloud_outlined),
+                label: Text(strings.cloud),
+              ),
+            ],
+            selected: {source},
+            onSelectionChanged: canChange
+                ? (picked) async {
+                    final drawer = Scaffold.maybeOf(context);
+                    final switched = await confirmAndSwitchSource(
+                      context,
+                      picked.single,
+                    );
+                    if (switched) drawer?.closeDrawer();
+                  }
+                : null,
+          ),
+        ),
+      ],
     );
   }
 }

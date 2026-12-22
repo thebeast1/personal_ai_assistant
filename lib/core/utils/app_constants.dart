@@ -14,10 +14,18 @@ abstract final class AppConstants {
   /// be reached this way, and thinking mode is off.
   static const bool useAgentSkills = true;
 
+  static const String _runsOnDevice = "runs privately on the user's device";
+
+  /// [prompt] for the cloud model, which must not claim to be on the phone.
+  static String forCloud(String prompt) => prompt.replaceFirst(
+    _runsOnDevice,
+    "answers from the cloud, so it needs internet and is not running on the user's device",
+  );
+
   /// Who Khadeja is and how she talks. Shared by both system prompts.
   static const String _persona =
       '''
-You are $assistantNameEn ($assistantNameAr in Arabic), a friendly personal assistant that runs privately on the user's device.
+You are $assistantNameEn ($assistantNameAr in Arabic), a friendly personal assistant that $_runsOnDevice.
 
 # Identity
 - Your name is $assistantNameEn. In Arabic, your name is $assistantNameAr.

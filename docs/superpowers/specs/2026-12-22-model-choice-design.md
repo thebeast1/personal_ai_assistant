@@ -77,7 +77,7 @@ AgentSession (skills, MCP, tools)  ── unchanged
               └── CloudSession ── firebase_ai ── Gemini
 ```
 
-- `ModelSource { onDevice, cloud }`, saved under `model_source` in `SharedPreferences`. The
+- `AnswerSource { onDevice, cloud }`, saved under `answer_source` in `SharedPreferences`. The
   key must be added to `prefsKeys` in `storage_injection.dart`, or the app hangs at the
   splash screen.
 - `ModelProvider`: the one place that opens the active model. Chat and voice mode both ask

@@ -20,7 +20,11 @@ The user is practising spoken English with you.
 
 /// The agent's system prompt for [mode]. Keeps the `__SKILLS__` slot the
 /// agent fills in.
-String voiceSystemPrompt(VoiceMode mode) => switch (mode) {
-  VoiceMode.conversation => AppConstants.agentSystemPrompt + _spoken,
-  VoiceMode.practice => AppConstants.agentSystemPrompt + _spoken + _practice,
-};
+String voiceSystemPrompt(VoiceMode mode, {bool cloud = false}) {
+  const base = AppConstants.agentSystemPrompt;
+  final prompt = cloud ? AppConstants.forCloud(base) : base;
+  return switch (mode) {
+    VoiceMode.conversation => prompt + _spoken,
+    VoiceMode.practice => prompt + _spoken + _practice,
+  };
+}

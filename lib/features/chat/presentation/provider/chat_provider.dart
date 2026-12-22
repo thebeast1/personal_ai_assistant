@@ -13,6 +13,9 @@ import 'package:personal_ai_assistant/features/chat/domain/use_cases/clear_chat_
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/init_chat_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/send_message_use_case.dart';
 import 'package:personal_ai_assistant/features/chat/domain/use_cases/set_thinking_use_case.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/cloud_model_exception.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/enums/answer_source.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/repositories/answer_source_repository.dart';
 
 class ChatProvider extends ChangeNotifier {
   /// Use cases come from [sl] in the app. Tests pass mocks instead.
@@ -21,17 +24,46 @@ class ChatProvider extends ChangeNotifier {
     SendMessageUseCase? sendMessageUseCase,
     ClearChatUseCase? clearChatUseCase,
     SetThinkingUseCase? setThinkingUseCase,
+    AnswerSourceRepository? answerSources,
   }) : _initChatUseCase = initChatUseCase ?? sl<InitChatUseCase>(),
        _sendMessageUseCase = sendMessageUseCase ?? sl<SendMessageUseCase>(),
        _clearChatUseCase = clearChatUseCase ?? sl<ClearChatUseCase>(),
-       _setThinkingUseCase = setThinkingUseCase ?? sl<SetThinkingUseCase>();
+       _setThinkingUseCase = setThinkingUseCase ?? sl<SetThinkingUseCase>(),
+       _givenAnswerSources = answerSources;
 
   final InitChatUseCase _initChatUseCase;
   final SendMessageUseCase _sendMessageUseCase;
   final ClearChatUseCase _clearChatUseCase;
   final SetThinkingUseCase _setThinkingUseCase;
 
+  final AnswerSourceRepository? _givenAnswerSources;
+  late final AnswerSourceRepository _answerSources =
+      _givenAnswerSources ?? sl<AnswerSourceRepository>();
+
   bool _disposed = false;
+
+  /// Where the answers come from. Null until the user has chosen.
+  AnswerSource? get source => _source;
+  AnswerSource? _source;
+
+  /// True when the user has to pick a [source] first. Nothing is downloaded
+  /// before that.
+  bool get needsSource => _needsSource;
+  bool _needsSource = false;
+
+  /// True when [source]'s model couldn't start. [isInitializing] stays true.
+  bool get startFailed => _startFailed;
+  bool _startFailed = false;
+
+  /// Counts starts, so one the user moved on from can't touch the new one.
+  int _start = 0;
+
+  /// The source can change while a model is starting, but not mid-reply.
+  bool get canChangeSource =>
+      !_isGeneratingRespond && !_isClearing && !_isSwitchingThinking;
+
+  Future<bool> isLocalModelInstalled() =>
+      _answerSources.isLocalModelInstalled();
 
   int get installProgress => _installProgress;
   int _installProgress = 0;
@@ -65,19 +97,66 @@ class ChatProvider extends ChangeNotifier {
 
   List<ChatEntry> get chatList => _chatList;
 
+  /// Starts the model the user chose, or asks for a choice.
   Future<void> init() async {
+    AnswerSource? saved;
+    try {
+      saved = await _answerSources.resolve();
+    } on Object catch (e) {
+      log('Error reading the answer source: $e');
+    }
+    if (saved == null) {
+      _needsSource = true;
+      notifyListeners();
+      return;
+    }
+    await _startModel(saved);
+  }
+
+  /// Switches to [source] (or tries it again after a failed start) and
+  /// remembers it. The conversation starts over: one held on the phone must
+  /// not be sent to the cloud.
+  Future<void> chooseSource(AnswerSource source) async {
+    if (!canChangeSource) return;
+    if (source == _source && !_startFailed) return;
+    _chatList.clear();
+    draftMessage.clear();
+    draftThinking.clear();
+    _isThinkingEnabled = false;
+    final started = _startModel(source);
+    try {
+      await _answerSources.save(source);
+    } on Object catch (e) {
+      log('Error saving the answer source: $e');
+    }
+    await started;
+  }
+
+  Future<void> _startModel(AnswerSource source) async {
+    final start = ++_start;
+    _source = source;
+    _needsSource = false;
+    _startFailed = false;
+    _isInitializing = true;
+    _installProgress = 0;
+    notifyListeners();
+
     final result = await _initChatUseCase(
       InitChatParams(
+        source: source,
         onProgress: (p) {
+          if (start != _start) return;
           _installProgress = p;
           notifyListeners();
         },
       ),
     );
-    result.fold((failure) => log('error in init: ${failure.message}'), (_) {
-      _isInitializing = false;
-      notifyListeners();
-    });
+    if (start != _start) return;
+    result.fold((failure) {
+      log('error in init: ${failure.message}');
+      _startFailed = true;
+    }, (_) => _isInitializing = false);
+    notifyListeners();
   }
 
   /// The reply being streamed, token by token. Empty until the first token.
@@ -100,6 +179,7 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
 
     final entriesBefore = _chatList.length;
+    CloudErrorKind? cloudError;
     try {
       // Awaited so `finally` runs only after the last event has arrived.
       await for (final event in _sendMessageUseCase(userMessage)) {
@@ -116,13 +196,17 @@ class ChatProvider extends ChangeNotifier {
         }
         notifyListeners();
       }
+    } on CloudModelException catch (e) {
+      debugPrint('Error in send: $e');
+      cloudError = e.kind;
     } catch (e, stack) {
       debugPrint('Error in send: $e\n$stack');
     } finally {
       _finishGenerationHandler();
-      // Nothing came back: no text, no card. Say so instead of nothing.
-      if (_chatList.length == entriesBefore) {
-        _chatList.add(const NoReplyEntry());
+      // Nothing came back (no text, no card), or the cloud cut the reply
+      // short: say so.
+      if (_chatList.length == entriesBefore || cloudError != null) {
+        _chatList.add(NoReplyEntry(cloudError: cloudError));
         notifyListeners();
       }
     }
