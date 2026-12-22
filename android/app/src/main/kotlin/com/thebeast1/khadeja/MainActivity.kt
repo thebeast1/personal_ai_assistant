@@ -1,4 +1,4 @@
-package com.example.personal_ai_assistant
+package com.thebeast1.khadeja
 
 import io.flutter.embedding.android.FlutterActivity
 
