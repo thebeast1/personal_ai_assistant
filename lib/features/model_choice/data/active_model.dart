@@ -10,7 +10,6 @@ import 'cloud/cloud_model.dart';
 @lazySingleton
 class ActiveModel {
   InferenceModel? _model;
-  CancelToken? _download;
 
   /// Which model is open. Null until [open] succeeds.
   AnswerSource? get source => _source;
@@ -23,10 +22,11 @@ class ActiveModel {
 
   /// Opens [source]'s model, closing the other one. Only
   /// [AnswerSource.onDevice] downloads anything, the first time, and reports
-  /// it through [onProgress] (0–100).
+  /// it through [onProgress] (0–100). Throws once [cancelToken] is cancelled.
   Future<InferenceModel> open(
     AnswerSource source, {
     required void Function(int percent) onProgress,
+    required CancelToken cancelToken,
   }) async {
     if (_model case final open? when source == _source) return open;
     final previous = _model;
@@ -34,35 +34,26 @@ class ActiveModel {
     _source = null;
     await previous?.close();
     final model = switch (source) {
-      AnswerSource.onDevice => await _openGemma(onProgress),
+      AnswerSource.onDevice => await _openGemma(onProgress, cancelToken),
       AnswerSource.cloud => await _openGemini(),
     };
     _source = source;
     return _model = model;
   }
 
-  /// Stops a download in progress; its [open] then throws.
-  void cancelDownload() {
-    _download?.cancel();
-    _download = null;
-  }
-
   Future<InferenceModel> _openGemma(
     void Function(int percent) onProgress,
+    CancelToken cancelToken,
   ) async {
-    final download = _download = CancelToken();
-    try {
-      await FlutterEdgeAi.installModel(
-            modelType: ModelType.gemma4,
-            fileType: ModelFileType.litertlm,
-          )
-          .fromNetwork(AppConstants.gemmaURL, foreground: true)
-          .withProgress(onProgress)
-          .withCancelToken(download)
-          .install();
-    } finally {
-      if (identical(_download, download)) _download = null;
-    }
+    cancelToken.throwIfCancelled();
+    await FlutterEdgeAi.installModel(
+          modelType: ModelType.gemma4,
+          fileType: ModelFileType.litertlm,
+        )
+        .fromNetwork(AppConstants.gemmaURL, foreground: true)
+        .withProgress(onProgress)
+        .withCancelToken(cancelToken)
+        .install();
     return FlutterEdgeAi.getActiveModel(
       supportImage: true,
       supportAudio: true,

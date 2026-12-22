@@ -74,12 +74,16 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   Future<void> init({
     required AnswerSource source,
     required void Function(int percent) onProgress,
-  }) => _starts.run(activeModel, () async {
+  }) => _starts.run((cancelToken) async {
     await _open?.close();
     _open = null;
     _previousRequest = '';
     _mcpSkillNames = const [];
-    await activeModel.open(source, onProgress: onProgress);
+    await activeModel.open(
+      source,
+      onProgress: onProgress,
+      cancelToken: cancelToken,
+    );
     _skills = SkillRegistry()..addAll(await loadSkills(), selected: true);
     await mcpHub?.load();
     _open = await _openSession();

@@ -24,14 +24,20 @@ abstract class ChatDataSource {
   Future<void> setThinking({required bool enabled});
 }
 
-/// Runs one start at a time: a new one cancels the download of the one before
-/// and waits for it to end, so two models never open together.
+/// Runs one start at a time. A new one cancels all those before it, running
+/// or still waiting, and starts when they have ended, so two models never open
+/// together.
 class StartQueue {
   Future<void> _last = Future.value();
+  CancelToken? _token;
 
-  Future<void> run(ActiveModel activeModel, Future<void> Function() start) {
-    activeModel.cancelDownload();
-    final run = _last.then((_) => start());
+  Future<void> run(Future<void> Function(CancelToken cancelToken) start) {
+    _token?.cancel('Another start replaced it');
+    final token = _token = CancelToken();
+    final run = _last.then((_) {
+      token.throwIfCancelled();
+      return start(token);
+    });
     _last = run.then((_) {}, onError: (_) {});
     return run;
   }
@@ -64,11 +70,15 @@ class ChatDataSourceImpl implements ChatDataSource {
   Future<void> init({
     required AnswerSource source,
     required void Function(int percent) onProgress,
-  }) => _starts.run(activeModel, () async {
+  }) => _starts.run((cancelToken) async {
     await _open?.close();
     _open = null;
     _thinkingEnabled = false;
-    await activeModel.open(source, onProgress: onProgress);
+    await activeModel.open(
+      source,
+      onProgress: onProgress,
+      cancelToken: cancelToken,
+    );
     _chat = await _openChat();
   });
 
