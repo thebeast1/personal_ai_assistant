@@ -1,11 +1,14 @@
 plugins {
     id("com.android.application")
+    // START: FlutterFire Configuration
+    id("com.google.gms.google-services")
+    // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
-    namespace = "com.example.personal_ai_assistant"
+    namespace = "com.thebeast1.khadeja"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -17,8 +20,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.personal_ai_assistant"
+        applicationId = "com.thebeast1.khadeja"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // flutter_edge_ai_litertlm (LiteRT-LM) requires minSdk 30.

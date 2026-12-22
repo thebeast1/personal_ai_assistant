@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_edge_ai/engine.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 import 'package:flutter_edge_ai_speech/flutter_edge_ai_speech.dart';
@@ -8,10 +9,12 @@ import 'package:personal_ai_assistant/features/app_settings/presentation/provide
 import 'package:personal_ai_assistant/features/chat/presentation/chat_screen.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
 import 'package:personal_ai_assistant/features/speech/presentation/provider/speech_provider.dart';
+import 'package:personal_ai_assistant/firebase_options.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await FlutterEdgeAi.initialize(
     // Caps the reasoning of each reply when thinking mode is on, so the
     // model can't spend the whole output budget thinking and answer nothing.
