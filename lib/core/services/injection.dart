@@ -7,6 +7,7 @@ import '../../features/chat/data/data_sources/chat_data_source.dart';
 import '../../features/app_settings/tool/change_theme_tool.dart';
 import '../../features/location/tool/get_current_location_tool.dart';
 import '../../features/mcp/data/mcp_hub.dart';
+import '../../features/mcp/data/mcp_tool_selector.dart';
 import '../../features/prayer_times/data/models/prayer_times_model.dart';
 import '../../features/prayer_times/presentation/widgets/prayer_times_card.dart';
 import '../../features/time/tool/get_current_time_tool.dart';
@@ -16,6 +17,7 @@ import '../../features/weather/tool/get_weather_tool.dart';
 import '../tools/tool_registry.dart';
 import '../tools/tool_result_views.dart';
 import '../utils/app_constants.dart';
+import '../embeddings/text_embedder.dart';
 import 'injection.config.dart';
 
 final sl = GetIt.instance;
@@ -66,6 +68,10 @@ abstract class ChatInjection {
   @lazySingleton
   ChatDataSource chatDataSource(ToolRegistry toolRegistry, McpHub mcpHub) =>
       AppConstants.useAgentSkills
-      ? AgentChatDataSourceImpl(toolRegistry: toolRegistry, mcpHub: mcpHub)
+      ? AgentChatDataSourceImpl(
+          toolRegistry: toolRegistry,
+          mcpHub: mcpHub,
+          mcpToolSelector: McpToolSelector(EdgeTextEmbedder()),
+        )
       : ChatDataSourceImpl(toolRegistry: toolRegistry);
 }

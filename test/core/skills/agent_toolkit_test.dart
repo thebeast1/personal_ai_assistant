@@ -2,8 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_edge_ai_agent/flutter_edge_ai_agent.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_ai_assistant/core/skills/agent_toolkit.dart';
+import 'package:personal_ai_assistant/features/app_settings/tool/change_language_tool.dart';
+import 'package:personal_ai_assistant/features/app_settings/tool/change_theme_tool.dart';
 import 'package:personal_ai_assistant/features/location/tool/get_current_location_tool.dart';
 import 'package:personal_ai_assistant/features/time/tool/get_current_time_tool.dart';
+import 'package:personal_ai_assistant/features/weather/tool/get_local_weather_tool.dart';
+import 'package:personal_ai_assistant/features/weather/tool/get_weather_tool.dart';
 
 /// Serves SKILL.md files from memory instead of the app bundle.
 class _FakeBundle extends CachingAssetBundle {
@@ -42,6 +46,38 @@ void main() {
         );
       },
     );
+
+    test('weather is an intent skill that runs both weather tools', () async {
+      final skill = (await loadAppSkills(rootBundle))
+          .singleWhere((s) => s.name == 'weather');
+
+      expect(skill.type, SkillType.intent);
+      expect(
+        skill.instructions,
+        contains('intent: ${GetWeatherTool.toolName}'),
+      );
+      expect(
+        skill.instructions,
+        contains('intent: ${GetLocalWeatherTool.toolName}'),
+      );
+      expect(skill.description, contains('الطقس'));
+    });
+
+    test('app-settings is an intent skill for theme and language', () async {
+      final skill = (await loadAppSkills(rootBundle))
+          .singleWhere((s) => s.name == 'app-settings');
+
+      expect(skill.type, SkillType.intent);
+      expect(
+        skill.instructions,
+        contains('intent: ${ChangeThemeTool.toolName}'),
+      );
+      expect(
+        skill.instructions,
+        contains('intent: ${ChangeLanguageTool.toolName}'),
+      );
+      expect(skill.description, contains('الوضع الداكن'));
+    });
   });
 
   test('prayer-times is a JS skill whose page is bundled', () async {
