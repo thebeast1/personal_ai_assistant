@@ -261,6 +261,25 @@ void main() {
       expect(starts.last.$1.source, AnswerSource.cloud);
     });
 
+    testWidgets('a cloud failure does not blame the question', (tester) async {
+      sources.saved = AnswerSource.cloud;
+      unawaited(provider.init());
+      await pump(tester);
+      starts.single.$2.complete(const Right(unit));
+      await settle(tester);
+      when(() => sendMessage(any())).thenAnswer(
+        (_) => Stream.error(
+          const CloudModelException(CloudErrorKind.other, 'no config'),
+        ),
+      );
+      await send();
+      await settle(tester);
+      expect(
+        find.textContaining("The cloud model couldn't answer"),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a failed start offers another try', (tester) async {
       sources.saved = AnswerSource.onDevice;
       unawaited(provider.init());

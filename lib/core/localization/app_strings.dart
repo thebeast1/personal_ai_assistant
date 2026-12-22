@@ -88,6 +88,10 @@ class AppStrings {
     'No internet connection. The cloud model needs one.',
     'لا يوجد اتصال بالإنترنت، والنموذج السحابي يحتاج إليه.',
   );
+  String get cloudFailed => _t(
+    "The cloud model couldn't answer. Try again in a moment.",
+    'تعذّر على النموذج السحابي الإجابة. حاول مرة أخرى بعد قليل.',
+  );
   String get cloudLimitReached => _t(
     'The cloud limit has been reached. Try again later, or answer on this '
         'phone from Settings.',
