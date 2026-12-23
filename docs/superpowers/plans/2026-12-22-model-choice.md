@@ -17,7 +17,7 @@ voice mode run on it unchanged. `ChatProvider` drives the choice, download and s
 - Nothing large downloads until the user picks "On this phone".
 - A phone conversation is never sent to the cloud: a switch starts a new conversation.
 - `answer_source` must be in `prefsKeys` (`storage_injection.dart`).
-- Cloud model: `gemini-3.8-flash`, in `AppConstants`.
+- Cloud model: `gemini-3.5-flash-lite`, in `AppConstants`.
 - All new text in English and Arabic.
 - No debug App Check token in the code.
 

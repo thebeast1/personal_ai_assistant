@@ -1,5 +1,5 @@
 /// Why the cloud model couldn't answer, so the chat can say something useful.
-enum CloudErrorKind { offline, limitReached, notVerified, other }
+enum CloudErrorKind { offline, limitReached, busy, notVerified, other }
 
 class CloudModelException implements Exception {
   const CloudModelException(this.kind, this.message);

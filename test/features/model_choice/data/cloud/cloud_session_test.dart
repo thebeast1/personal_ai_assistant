@@ -163,6 +163,34 @@ void main() {
     expect(jsonEncode(sent.last.toJson()), contains('Three'));
   });
 
+  test('a silent Gemini counts as busy, and the turn is taken back', () async {
+    final silent = StreamController<fb.GenerateContentResponse>();
+    addTearDown(silent.close);
+    final gemini = FakeGemini([
+      () => silent.stream,
+      says(['Hi']),
+    ]);
+    final session = CloudSession(
+      gemini(SessionRequest()),
+      replyTimeout: const Duration(milliseconds: 20),
+    );
+
+    await ask(session, 'Lost');
+    await expectLater(
+      session.getResponse(),
+      throwsA(
+        isA<CloudModelException>().having(
+          (e) => e.kind,
+          'kind',
+          CloudErrorKind.busy,
+        ),
+      ),
+    );
+    await ask(session, 'Again');
+    expect(await session.getResponse(), 'Hi');
+    expect(roles(gemini.conversations.last), ['user']);
+  });
+
   test('a session closes even when its reply was never read', () async {
     final session = open(FakeGemini([says([])]));
     session.getResponseAsync();
@@ -173,7 +201,11 @@ void main() {
   test('errors are sorted by what the user can do about them', () {
     CloudErrorKind kind(Object error) => toCloudException(error).kind;
     expect(kind(const SocketException('x')), CloudErrorKind.offline);
-    expect(kind(TimeoutException('x')), CloudErrorKind.offline);
+    expect(kind(TimeoutException('x')), CloudErrorKind.busy);
+    expect(
+      kind(fb.QuotaExceeded('Gemini Developer API is overloaded.')),
+      CloudErrorKind.busy,
+    );
     expect(kind(fb.QuotaExceeded('x')), CloudErrorKind.limitReached);
     expect(
       kind(fb.ServerException('Firebase App Check token is invalid.')),
