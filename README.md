@@ -377,6 +377,10 @@ registered in the Firebase console under *App Check → Apps → Manage debug to
 flutter run --dart-define-from-file=app_check.debug.json
 ```
 
+> The token is a secret: anyone who has it can use your Gemini quota. Never commit it, and don't
+> share a debug build made with it. If it leaks, delete it under *Manage debug tokens* and make a new
+> one. Release builds leave it out.
+
 Release builds use Play Integrity on Android and App Attest or DeviceCheck on iOS. Both apps must
 be registered for those in App Check first. The cloud model needs Google services on Android.
 

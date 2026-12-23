@@ -101,7 +101,9 @@ GeminiStream firebaseGemini(SessionRequest request) {
   return model.generateContentStream;
 }
 
-const _debugToken = bool.hasEnvironment('APP_CHECK_DEBUG_TOKEN')
+/// A secret: it gets anyone past App Check. Null outside debug builds, even
+/// when the build was given one, so it can't ship in a release.
+const _debugToken = kDebugMode && bool.hasEnvironment('APP_CHECK_DEBUG_TOKEN')
     ? String.fromEnvironment('APP_CHECK_DEBUG_TOKEN')
     : null;
 
