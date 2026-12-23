@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/skills/agent_toolkit.dart';
 import '../../../../core/tools/tool_registry.dart';
+import '../../../model_choice/data/active_model.dart';
 import '../../../speech/data/tts_data_source.dart';
 import '../../domain/enums/voice_mode.dart';
 import '../mappers/voice_event_mapper.dart';
@@ -31,11 +32,13 @@ class VoiceSessionDataSourceImpl implements VoiceSessionDataSource {
   VoiceSessionDataSourceImpl({
     required this.tts,
     required this.toolRegistry,
+    required this.activeModel,
     @ignoreParam AssetBundle? bundle,
   }) : _bundle = bundle ?? rootBundle;
 
   final TtsDataSource tts;
   final ToolRegistry toolRegistry;
+  final ActiveModel activeModel;
   final AssetBundle _bundle;
 
   /// Spoken replies are short; this also bounds how long one takes.
@@ -54,19 +57,13 @@ class VoiceSessionDataSourceImpl implements VoiceSessionDataSource {
   }) async {
     await close();
     final synthesizer = await tts.loadSynthesizer(onProgress: onProgress);
-    // The chat's model: already loaded, so this returns it.
-    final model = await FlutterEdgeAi.getActiveModel(
-      supportImage: true,
-      supportAudio: true,
-      maxTokens: 4096,
-    );
     final conversation = mode == VoiceMode.conversation;
     final registry = SkillRegistry();
     if (conversation) {
       registry.addAll(await loadAppSkills(_bundle), selected: true);
     }
     final agent = await AgentSession.fromModel(
-      model,
+      activeModel.model, // the chat's, already open
       registry: registry,
       // Practice has no skills; an explicit empty list, since null would
       // make the agent look for globally registered executors and throw.
@@ -79,7 +76,7 @@ class VoiceSessionDataSourceImpl implements VoiceSessionDataSource {
       topK: 64,
       topP: 0.95,
       maxOutputTokens: _kMaxOutputTokens,
-      systemPromptTemplate: voiceSystemPrompt(mode),
+      systemPromptTemplate: voiceSystemPrompt(mode, cloud: activeModel.isCloud),
     );
     _agent = agent;
 

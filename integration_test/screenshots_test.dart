@@ -25,6 +25,7 @@ import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_c
 import 'package:personal_ai_assistant/features/chat/presentation/provider/chat_provider.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/loading_widget.dart';
 import 'package:personal_ai_assistant/features/chat/presentation/widgets/message_skeleton.dart';
+import 'package:personal_ai_assistant/features/model_choice/domain/enums/answer_source.dart';
 import 'package:personal_ai_assistant/main.dart' as app;
 import 'package:provider/provider.dart';
 
@@ -76,6 +77,8 @@ void main() {
     await tester.pump();
     BuildContext screen() => tester.element(find.byType(ChatScreen));
     final chat = screen().read<ChatProvider>();
+    await waitUntil(tester, () => chat.needsSource || chat.source != null);
+    if (chat.needsSource) await chat.chooseSource(AnswerSource.onDevice);
     await waitUntil(
       tester,
       () => !chat.isInitializing,

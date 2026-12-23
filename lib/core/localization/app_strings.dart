@@ -31,6 +31,83 @@ class AppStrings {
     'يتم التنزيل مرة واحدة فقط. أبقِ التطبيق مفتوحًا حتى ينتهي.',
   );
 
+  // Choosing where answers come from
+  String get chooseSourceTitle => _t(
+    'How should $assistantName answer?',
+    'كيف تريد أن تجيبك $assistantName؟',
+  );
+  String get onThisPhone => _t('On this phone', 'على هذا الهاتف');
+  String get onThisPhoneHint => _t(
+    'Private and works offline. Needs a one-time download of about 2.6 GB.',
+    'خاص ويعمل دون إنترنت. يحتاج إلى تنزيل حوالي 2.6 غيغابايت مرة واحدة.',
+  );
+  String get cloud => _t('Cloud', 'السحابة');
+  String get cloudHint =>
+      _t('Ready right away. Needs internet.', 'جاهز فورًا. يحتاج إلى إنترنت.');
+  String get cloudPrivacy => _t(
+    'Your messages go to Google, which may use them to improve its products. '
+        "People may review them, so don't share anything sensitive.",
+    'تُرسل رسائلك إلى جوجل، وقد تستخدمها لتحسين منتجاتها. قد يراجعها أشخاص، '
+        'فلا تشارك أي معلومات حساسة.',
+  );
+  String get changeLater => _t(
+    'You can change this later in Settings.',
+    'يمكنك تغيير ذلك لاحقًا من الإعدادات.',
+  );
+  String get answersFrom => _t('Answers from', 'مصدر الإجابات');
+  String get useCloudInstead =>
+      _t('Use cloud instead', 'استخدم السحابة بدلًا من ذلك');
+  String get usePhoneInstead =>
+      _t('Use this phone instead', 'استخدم هذا الهاتف بدلًا من ذلك');
+  String get gettingReady => _t('Getting ready…', 'جارٍ التجهيز…');
+  String get startFailedTitle =>
+      _t("$assistantName couldn't start", 'تعذّر تشغيل $assistantName');
+  String get localStartFailed => _t(
+    'Check your internet connection and free space, then try again.',
+    'تحقق من اتصال الإنترنت والمساحة المتاحة ثم حاول مرة أخرى.',
+  );
+  String get cloudStartFailed => _t(
+    "The cloud model isn't available right now.",
+    'النموذج السحابي غير متاح الآن.',
+  );
+  String get tryAgain => _t('Try again', 'حاول مرة أخرى');
+  String get switchToPhoneTitle =>
+      _t('Answer on this phone?', 'الإجابة على هذا الهاتف؟');
+  String get switchToCloudTitle =>
+      _t('Answer from the cloud?', 'الإجابة من السحابة؟');
+  String get switchDownloads => _t(
+    'This downloads about 2.6 GB once.',
+    'سيتم تنزيل حوالي 2.6 غيغابايت مرة واحدة.',
+  );
+  String get switchClearsChat => _t(
+    'A new conversation starts and this one is deleted.',
+    'ستبدأ محادثة جديدة وتُحذف هذه المحادثة.',
+  );
+  String get switchAction => _t('Switch', 'تبديل');
+  String get cloudOffline => _t(
+    'No internet connection. The cloud model needs one.',
+    'لا يوجد اتصال بالإنترنت، والنموذج السحابي يحتاج إليه.',
+  );
+  String get cloudBusy => _t(
+    'The cloud model is busy. Try again in a moment.',
+    'النموذج السحابي مشغول الآن. حاول مرة أخرى بعد قليل.',
+  );
+  String get cloudFailed => _t(
+    "The cloud model couldn't answer. Try again in a moment.",
+    'تعذّر على النموذج السحابي الإجابة. حاول مرة أخرى بعد قليل.',
+  );
+  String get cloudLimitReached => _t(
+    'The cloud limit has been reached. Try again later, or answer on this '
+        'phone from Settings.',
+    'تم بلوغ حد الاستخدام السحابي. حاول لاحقًا، أو اختر هذا الهاتف من الإعدادات.',
+  );
+  String get cloudNotVerified => _t(
+    "The cloud couldn't verify this app. Install it from the official store, "
+        'or answer on this phone from Settings.',
+    'تعذّر على السحابة التحقق من التطبيق. ثبّته من المتجر الرسمي، أو اختر هذا '
+        'الهاتف من الإعدادات.',
+  );
+
   // Chat
   String get messageHint => _t('Message', 'اكتب رسالة');
   String get send => _t('Send', 'إرسال');
@@ -176,6 +253,10 @@ class AppStrings {
   String get emptyChatSubtitle => _t(
     'How can I help you today? I run privately on your device.',
     'كيف يمكنني مساعدتك اليوم؟ أعمل بخصوصية على جهازك.',
+  );
+  String get emptyChatSubtitleCloud => _t(
+    'How can I help you today? I answer from the cloud.',
+    'كيف يمكنني مساعدتك اليوم؟ أجيب من السحابة.',
   );
   String get suggestWhatCanYouDo =>
       _t('What can you do?', 'ماذا يمكنك أن تفعل؟');

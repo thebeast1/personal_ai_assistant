@@ -53,6 +53,11 @@ import '../../features/location/tool/get_current_location_tool.dart' as _i316;
 import '../../features/mcp/data/data_sources/mcp_servers_local_data_source.dart'
     as _i864;
 import '../../features/mcp/data/mcp_hub.dart' as _i41;
+import '../../features/model_choice/data/active_model.dart' as _i253;
+import '../../features/model_choice/data/answer_source_repository_impl.dart'
+    as _i446;
+import '../../features/model_choice/domain/repositories/answer_source_repository.dart'
+    as _i221;
 import '../../features/speech/data/stt_data_source.dart' as _i587;
 import '../../features/speech/data/tts_data_source.dart' as _i1005;
 import '../../features/time/domain/use_cases/get_current_time_use_case.dart'
@@ -125,6 +130,7 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i558.FlutterSecureStorage>(
       () => storageInjection.secureStorage,
     );
+    gh.lazySingleton<_i253.ActiveModel>(() => _i253.ActiveModel());
     gh.lazySingleton<_i439.VoiceActivityDataSource>(
       () => _i439.VoiceActivityDataSourceImpl(),
     );
@@ -163,6 +169,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i41.McpHub>(
       () => _i41.McpHub(gh<_i864.McpServersLocalDataSource>()),
+    );
+    gh.lazySingleton<_i221.AnswerSourceRepository>(
+      () => _i446.AnswerSourceRepositoryImpl(
+        gh<_i460.SharedPreferencesWithCache>(),
+      ),
     );
     gh.factory<_i1054.WeatherRemoteDataSource>(
       () => _i1054.WeatherRemoteDataSourceImpl(
@@ -254,12 +265,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => chatInjection.chatDataSource(
         gh<_i258.ToolRegistry>(),
         gh<_i41.McpHub>(),
+        gh<_i253.ActiveModel>(),
       ),
     );
     gh.lazySingleton<_i339.VoiceSessionDataSource>(
       () => _i339.VoiceSessionDataSourceImpl(
         tts: gh<_i1005.TtsDataSource>(),
         toolRegistry: gh<_i258.ToolRegistry>(),
+        activeModel: gh<_i253.ActiveModel>(),
       ),
     );
     gh.lazySingleton<_i420.ChatRepository>(

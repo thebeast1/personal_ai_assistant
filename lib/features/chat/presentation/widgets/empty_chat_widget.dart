@@ -4,7 +4,10 @@ import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 /// Shown when the conversation is empty: a short greeting and up to
 /// [maxSuggestions] prompts the user can tap to send right away.
 class EmptyChatWidget extends StatelessWidget {
-  const new({super.key, required this.onSuggest});
+  const new({super.key, required this.onSuggest, this.isCloud = false});
+
+  /// Whether the cloud answers, so the greeting doesn't promise privacy.
+  final bool isCloud;
 
   /// Called with the tapped suggestion's text.
   final Function(String) onSuggest;
@@ -60,7 +63,9 @@ class EmptyChatWidget extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                strings.emptyChatSubtitle,
+                isCloud
+                    ? strings.emptyChatSubtitleCloud
+                    : strings.emptyChatSubtitle,
                 textAlign: TextAlign.center,
                 style: text.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,

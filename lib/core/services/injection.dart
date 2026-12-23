@@ -8,6 +8,7 @@ import '../../features/app_settings/tool/change_theme_tool.dart';
 import '../../features/location/tool/get_current_location_tool.dart';
 import '../../features/mcp/data/mcp_hub.dart';
 import '../../features/mcp/data/mcp_tool_selector.dart';
+import '../../features/model_choice/data/active_model.dart';
 import '../../features/prayer_times/data/models/prayer_times_model.dart';
 import '../../features/prayer_times/presentation/widgets/prayer_times_card.dart';
 import '../../features/time/tool/get_current_time_tool.dart';
@@ -61,17 +62,24 @@ abstract class ToolsInjection {
   });
 }
 
-/// Picks how Gemma answers: the agent with skills, or plain tool calling.
+/// Picks how the assistant answers: the agent with skills, or plain tool calling.
 /// Switch with [AppConstants.useAgentSkills].
 @module
 abstract class ChatInjection {
   @lazySingleton
-  ChatDataSource chatDataSource(ToolRegistry toolRegistry, McpHub mcpHub) =>
-      AppConstants.useAgentSkills
+  ChatDataSource chatDataSource(
+    ToolRegistry toolRegistry,
+    McpHub mcpHub,
+    ActiveModel activeModel,
+  ) => AppConstants.useAgentSkills
       ? AgentChatDataSourceImpl(
+          activeModel: activeModel,
           toolRegistry: toolRegistry,
           mcpHub: mcpHub,
           mcpToolSelector: McpToolSelector(EdgeTextEmbedder()),
         )
-      : ChatDataSourceImpl(toolRegistry: toolRegistry);
+      : ChatDataSourceImpl(
+          toolRegistry: toolRegistry,
+          activeModel: activeModel,
+        );
 }

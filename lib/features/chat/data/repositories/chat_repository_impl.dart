@@ -20,7 +20,10 @@ class ChatRepositoryImpl implements ChatRepository {
   @override
   Future<Either<Failure, Unit>> init({required InitChatParams params}) async {
     try {
-      await chatDataSource.init(onProgress: params.onProgress);
+      await chatDataSource.init(
+        source: params.source,
+        onProgress: params.onProgress,
+      );
       return const Right(unit);
     } catch (e) {
       log('ChatRepository.init: $e');

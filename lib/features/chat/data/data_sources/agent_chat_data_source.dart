@@ -11,6 +11,8 @@ import '../../../../core/utils/app_constants.dart';
 import '../../../mcp/data/mcp_hub.dart';
 import '../../../mcp/data/mcp_server_skills.dart';
 import '../../../mcp/data/mcp_tool_selector.dart';
+import '../../../model_choice/data/active_model.dart';
+import '../../../model_choice/domain/enums/answer_source.dart';
 import '../../domain/entities/chat_event.dart';
 import 'agent_event_mapper.dart';
 import 'chat_data_source.dart';
@@ -23,12 +25,14 @@ import 'chat_data_source.dart';
 class AgentChatDataSourceImpl implements ChatDataSource {
   AgentChatDataSourceImpl({
     required this.toolRegistry,
+    required this.activeModel,
     this.mcpHub,
     this.mcpToolSelector,
     AssetBundle? bundle,
   }) : _bundle = bundle ?? rootBundle;
 
   final ToolRegistry toolRegistry;
+  final ActiveModel activeModel;
 
   /// The user's MCP servers. Null leaves MCP out.
   final McpHub? mcpHub;
@@ -36,6 +40,11 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   /// Narrows a big MCP server's skill to the tools that fit each request.
   /// Null lists every tool.
   final McpToolSelector? mcpToolSelector;
+
+  /// [mcpToolSelector] while the phone's model answers. The cloud one copes
+  /// with every tool, and picking would download an embedding model.
+  McpToolSelector? get _selector =>
+      activeModel.isCloud ? null : mcpToolSelector;
   final AssetBundle _bundle;
 
   /// Reply length cap, same as the plain chat without thinking.
@@ -46,9 +55,11 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   /// plain chat's 4.
   static const _kMaxIterations = 8;
 
-  late InferenceModel _model;
+  final _starts = StartQueue();
   late SkillRegistry _skills;
-  late AgentSession _agent;
+  AgentSession? _open;
+  AgentSession get _agent =>
+      _open ?? (throw StateError('The chat is not open.'));
 
   /// The MCP skills now in [_skills], so the next session can swap them.
   List<String> _mcpSkillNames = const [];
@@ -60,24 +71,23 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   bool _indexing = false;
 
   @override
-  Future<void> init({required void Function(int percent) onProgress}) async {
-    await FlutterEdgeAi.installModel(
-          modelType: ModelType.gemma4,
-          fileType: ModelFileType.litertlm,
-        )
-        .fromNetwork(AppConstants.gemmaURL, foreground: true)
-        .withProgress(onProgress)
-        .install();
-
-    _model = await FlutterEdgeAi.getActiveModel(
-      supportImage: true,
-      supportAudio: true,
-      maxTokens: 4096,
+  Future<void> init({
+    required AnswerSource source,
+    required void Function(int percent) onProgress,
+  }) => _starts.run((cancelToken) async {
+    await _open?.close();
+    _open = null;
+    _previousRequest = '';
+    _mcpSkillNames = const [];
+    await activeModel.open(
+      source,
+      onProgress: onProgress,
+      cancelToken: cancelToken,
     );
     _skills = SkillRegistry()..addAll(await loadSkills(), selected: true);
     await mcpHub?.load();
-    _agent = await _openSession();
-  }
+    _open = await _openSession();
+  });
 
   /// The app's skills, read from [_bundle].
   Future<List<Skill>> loadSkills() => loadAppSkills(_bundle);
@@ -98,7 +108,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   Future<void> reset() async {
     await _agent.close();
     _previousRequest = '';
-    _agent = await _openSession();
+    _open = await _openSession();
   }
 
   /// The agent folds the model's reasoning into its answer, so thinking mode
@@ -127,7 +137,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   /// system prompt (built from the descriptions) stays valid.
   Future<void> _narrowMcpSkills(String text) async {
     final hub = mcpHub;
-    final selector = mcpToolSelector;
+    final selector = _selector;
     if (hub == null || selector == null || _mcpSkillNames.isEmpty) return;
     _indexMcpTools();
     final request = [
@@ -162,7 +172,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
   /// in full. Until it ends those servers list all their tools.
   void _indexMcpTools() {
     final hub = mcpHub;
-    final selector = mcpToolSelector;
+    final selector = _selector;
     if (hub == null || selector == null || _indexing) return;
     final tools = [
       for (final server in hub.servers)
@@ -188,7 +198,7 @@ class AgentChatDataSourceImpl implements ChatDataSource {
     _syncMcpSkills();
     _indexMcpTools();
     return AgentSession.fromModel(
-      _model,
+      activeModel.model,
       registry: _skills,
       executors: appSkillExecutors(toolRegistry, mcpHub: mcpHub),
       maxIterations: _kMaxIterations,
@@ -199,7 +209,9 @@ class AgentChatDataSourceImpl implements ChatDataSource {
       topK: 64,
       topP: 0.95,
       maxOutputTokens: _kMaxOutputTokens,
-      systemPromptTemplate: AppConstants.agentSystemPrompt,
+      systemPromptTemplate: activeModel.isCloud
+          ? AppConstants.forCloud(AppConstants.agentSystemPrompt)
+          : AppConstants.agentSystemPrompt,
     );
   }
 }

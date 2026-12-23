@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# App Check debug token (a secret), for: flutter run --dart-define-from-file=app_check.debug.json
+/app_check.debug.json

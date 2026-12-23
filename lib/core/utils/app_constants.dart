@@ -2,6 +2,11 @@ abstract final class AppConstants {
   static String gemmaURL =
       'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm';
 
+  /// The Gemini model that answers when the user picks the cloud.
+  /// The lite model: on the free plan the bigger ones are often overloaded and
+  /// take minutes to answer.
+  static const String cloudModel = 'gemini-3.5-flash-lite';
+
   /// The assistant's name, as shown in the app and given to the model.
   static const String assistantNameEn = 'Khadeja';
   static const String assistantNameAr = 'خديچة';
@@ -11,10 +16,18 @@ abstract final class AppConstants {
   /// be reached this way, and thinking mode is off.
   static const bool useAgentSkills = true;
 
+  static const String _runsOnDevice = "runs privately on the user's device";
+
+  /// [prompt] for the cloud model, which must not claim to be on the phone.
+  static String forCloud(String prompt) => prompt.replaceFirst(
+    _runsOnDevice,
+    "answers from the cloud, so it needs internet and is not running on the user's device",
+  );
+
   /// Who Khadeja is and how she talks. Shared by both system prompts.
   static const String _persona =
       '''
-You are $assistantNameEn ($assistantNameAr in Arabic), a friendly personal assistant that runs privately on the user's device.
+You are $assistantNameEn ($assistantNameAr in Arabic), a friendly personal assistant that $_runsOnDevice.
 
 # Identity
 - Your name is $assistantNameEn. In Arabic, your name is $assistantNameAr.

@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:personal_ai_assistant/core/localization/app_strings.dart';
 
 class LoadingWidget extends StatelessWidget {
-  const new({super.key, required this.percent});
+  const new({super.key, required this.percent, this.onUseCloud});
+
+  /// Leaves the download for the cloud model. Null hides the button.
+  final VoidCallback? onUseCloud;
 
   final int percent;
 
@@ -90,6 +93,14 @@ class LoadingWidget extends StatelessWidget {
                       color: colors.onSurfaceVariant,
                     ),
                   ),
+                  if (onUseCloud case final useCloud?) ...[
+                    const SizedBox(height: 16),
+                    TextButton.icon(
+                      onPressed: useCloud,
+                      icon: const Icon(Icons.cloud_outlined),
+                      label: Text(strings.useCloudInstead),
+                    ),
+                  ],
                 ],
               );
             },
