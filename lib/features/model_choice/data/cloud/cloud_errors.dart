@@ -13,9 +13,10 @@ CloudModelException toCloudException(Object error) {
   final message = error.toString();
   final text = message.toLowerCase();
   final kind = switch (error) {
-    SocketException() ||
-    TimeoutException() ||
-    ClientException() => CloudErrorKind.offline,
+    SocketException() || ClientException() => CloudErrorKind.offline,
+    // Google reports this as a quota error too, but waiting is all it needs.
+    TimeoutException() => CloudErrorKind.busy,
+    _ when text.contains('overloaded') => CloudErrorKind.busy,
     QuotaExceeded() => CloudErrorKind.limitReached,
     FirebaseException(plugin: 'firebase_app_check') =>
       CloudErrorKind.notVerified,

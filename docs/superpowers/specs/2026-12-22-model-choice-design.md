@@ -89,7 +89,7 @@ AgentSession (skills, MCP, tools)  ── unchanged
   would download a 165 MB embedding model.
 - Voice mode and read-aloud still download their small speech models on first use, in both
   modes.
-- Model: `gemini-3.8-flash`, kept in `AppConstants`.
+- Model: `gemini-3.5-flash-lite`, kept in `AppConstants`.
 
 ## Firebase and app verification
 
@@ -112,7 +112,8 @@ AgentSession (skills, MCP, tools)  ── unchanged
 ## Calls to check
 
 1. Switching starts a new conversation, so phone chats never reach Google.
-2. `gemini-3.8-flash` rather than the cheaper Flash-Lite.
+2. `gemini-3.5-flash-lite` rather than `gemini-3.8-flash`: when tested on 2026-12-23, the bigger
+   model was overloaded on the free plan and took minutes to answer.
 3. Gemma stays on the phone after switching to Cloud, so switching back needs no download.
 4. Free-plan data terms are not confirmed yet. They must be read before release, and the
    choice screen's wording updated if prompts may be used to improve Google's products.

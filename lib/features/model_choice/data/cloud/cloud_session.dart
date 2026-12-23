@@ -17,10 +17,18 @@ typedef GeminiStream = Stream<fb.GenerateContentResponse> Function(
 /// thought signatures in them must be sent back while tools are running.
 final class CloudSession extends InferenceModelSession
     with RawSdkResponseSession {
-  CloudSession(this._gemini, {this.onClosed});
+  CloudSession(
+    this._gemini, {
+    this.onClosed,
+    this.replyTimeout = const Duration(seconds: 30),
+  });
 
   final GeminiStream _gemini;
   final void Function(CloudSession)? onClosed;
+
+  /// The longest wait for the reply to start, or for its next part. An
+  /// overloaded Gemini can otherwise stay silent for minutes.
+  final Duration replyTimeout;
 
   final _history = <fb.Content>[];
 
@@ -104,27 +112,29 @@ final class CloudSession extends InferenceModelSession
     output.onListen = () {
       _flushPending();
       _finish = end;
-      _generation = _gemini(List.of(_history)).listen(
-        (response) {
-          final content = response.candidates.firstOrNull?.content;
-          if (content != null) parts.addAll(content.parts);
-          try {
-            final chunk = response.text;
-            if (chunk == null || chunk.isEmpty) return;
-            text.write(chunk);
-            output.add(chunk);
-          } on fb.FirebaseAIException catch (e) {
-            // The reply was blocked.
-            unawaited(_generation?.cancel());
-            end(error: e);
-          }
-        },
-        onError: (Object e) {
-          unawaited(_generation?.cancel());
-          end(error: e);
-        },
-        onDone: end,
-      );
+      _generation = _gemini(List.of(_history))
+          .timeout(replyTimeout)
+          .listen(
+            (response) {
+              final content = response.candidates.firstOrNull?.content;
+              if (content != null) parts.addAll(content.parts);
+              try {
+                final chunk = response.text;
+                if (chunk == null || chunk.isEmpty) return;
+                text.write(chunk);
+                output.add(chunk);
+              } on fb.FirebaseAIException catch (e) {
+                // The reply was blocked.
+                unawaited(_generation?.cancel());
+                end(error: e);
+              }
+            },
+            onError: (Object e) {
+              unawaited(_generation?.cancel());
+              end(error: e);
+            },
+            onDone: end,
+          );
     };
     output.onCancel = stopGeneration;
     _output = output;

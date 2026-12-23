@@ -88,6 +88,10 @@ class AppStrings {
     'No internet connection. The cloud model needs one.',
     'لا يوجد اتصال بالإنترنت، والنموذج السحابي يحتاج إليه.',
   );
+  String get cloudBusy => _t(
+    'The cloud model is busy. Try again in a moment.',
+    'النموذج السحابي مشغول الآن. حاول مرة أخرى بعد قليل.',
+  );
   String get cloudFailed => _t(
     "The cloud model couldn't answer. Try again in a moment.",
     'تعذّر على النموذج السحابي الإجابة. حاول مرة أخرى بعد قليل.',

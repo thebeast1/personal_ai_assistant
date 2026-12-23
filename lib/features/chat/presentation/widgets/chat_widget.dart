@@ -120,6 +120,7 @@ class _NoReplyNotice extends StatelessWidget {
     CloudErrorKind.offline => strings.cloudOffline,
     CloudErrorKind.limitReached => strings.cloudLimitReached,
     CloudErrorKind.notVerified => strings.cloudNotVerified,
+    CloudErrorKind.busy => strings.cloudBusy,
     CloudErrorKind.other => strings.cloudFailed,
     null => strings.noReply,
   };
